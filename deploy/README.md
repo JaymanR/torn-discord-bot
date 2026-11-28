@@ -8,9 +8,8 @@ no access to it.
 
 ### 1. Publish the image
 
-Merge to `main` and wait for the `ci` workflow to pass. Then open the package from the repository page and,
-under **Package settings**, change its visibility to **Public**. Packages start out private, and the server
-pulls without signing in.
+Merge to `main` and wait for the `ci` workflow to pass. The server pulls without signing in, so the package must
+be public. If the package page shows it as private, change its visibility under **Package settings**.
 
 ### 2. Create the container
 
