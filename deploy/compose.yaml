@@ -1,0 +1,36 @@
+name: torndiscordbot
+
+services:
+  torndiscordbot:
+    # Set BOT_TAG in a .env file beside this one to stay on a particular build, e.g. BOT_TAG=sha-1a2b3c4
+    image: ghcr.io/jaymanr/torn-discord-bot:${BOT_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      Database__Path: /data/torndiscordbot.db
+    # Read by the bot from /run/secrets/<name>. Both files must be readable by UID 1654; see README.md.
+    secrets:
+      - discord_token
+      - master_key
+    volumes:
+      - botdata:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  discord_token:
+    file: ./secrets/discord_token
+  master_key:
+    file: ./secrets/master_key
+
+volumes:
+  botdata:

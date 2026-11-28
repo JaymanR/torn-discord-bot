@@ -1,0 +1,15 @@
+[Unit]
+Description=Update the Torn Discord bot to the newest image
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/torndiscordbot
+# A failed command stops the ones after it, so a failed pull leaves the running bot alone.
+ExecStart=/usr/bin/docker compose pull --quiet
+# Recreates the container only if the image or compose.yaml changed.
+ExecStart=/usr/bin/docker compose up --detach
+# Removes images that updates have replaced.
+ExecStart=/usr/bin/docker image prune --force
