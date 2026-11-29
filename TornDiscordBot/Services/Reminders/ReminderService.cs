@@ -3,6 +3,7 @@ using TornDiscordBot.Builders;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.ApiKey;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.Reminders;
 
@@ -52,7 +53,7 @@ public sealed class ReminderService(
         foreach (var reminder in dueReminders)
             await ProcessReminderAsync(reminder, countdowns[reminder.Type], now);
 
-        foreach (var keyStatus in countdowns.Values.Select(countdown => countdown.KeyStatus).Distinct())
+        foreach (var keyStatus in countdowns.Values.Select(countdown => countdown.TornKeyStatus).Distinct())
             await keyWarnings.ReportKeyStatusAsync(userId, keyStatus);
     }
 
@@ -65,16 +66,16 @@ public sealed class ReminderService(
         if (dueReminders.Any(r => r.Type is ReminderType.DrugCooldown or ReminderType.BoosterCooldown))
         {
             var result = await torn.GetCooldownsAsync(apiKey);
-            countdowns[ReminderType.DrugCooldown] = new ReminderCountdown(result.KeyStatus, result.Cooldowns?.Drug);
-            countdowns[ReminderType.BoosterCooldown] = new ReminderCountdown(result.KeyStatus, result.Cooldowns?.Booster);
+            countdowns[ReminderType.DrugCooldown] = new ReminderCountdown(result.TornKeyStatus, result.Cooldowns?.Drug);
+            countdowns[ReminderType.BoosterCooldown] = new ReminderCountdown(result.TornKeyStatus, result.Cooldowns?.Booster);
         }
 
         if (dueReminders.Any(r => r.Type is ReminderType.EnergyFull or ReminderType.NerveFull))
         {
             var result = await torn.GetBarsAsync(apiKey);
-            countdowns[ReminderType.EnergyFull] = new ReminderCountdown(result.KeyStatus, result.Bars?.EnergyFullIn,
+            countdowns[ReminderType.EnergyFull] = new ReminderCountdown(result.TornKeyStatus, result.Bars?.EnergyFullIn,
                 IsStackingEnergy: result.Bars is { CurrentEnergy: > StackingThreshold });
-            countdowns[ReminderType.NerveFull] = new ReminderCountdown(result.KeyStatus, result.Bars?.NerveFullIn);
+            countdowns[ReminderType.NerveFull] = new ReminderCountdown(result.TornKeyStatus, result.Bars?.NerveFullIn);
         }
 
         return countdowns;
@@ -85,7 +86,7 @@ public sealed class ReminderService(
     {
         if (countdown.Remaining is not { } remainingTime)
         {
-            reminder.Postpone(countdown.KeyStatus, now);
+            reminder.Postpone(countdown.TornKeyStatus, now);
         }
         else
         {

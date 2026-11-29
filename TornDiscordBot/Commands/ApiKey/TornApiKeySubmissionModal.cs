@@ -4,15 +4,24 @@ using NetCord;
 using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.Reminders;
+using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
 
-namespace TornDiscordBot.Commands;
+namespace TornDiscordBot.Commands.ApiKey;
 
 /// <summary>Handles submissions of the API key modal opened by <c>/register</c>.</summary>
-public partial class TornApiKeySubmissionModal(IRegisteredUserRepository userRepository, ITornClient tornClient, ILogger<TornApiKeySubmissionModal> logger)
+public partial class TornApiKeySubmissionModal(
+    IRegisteredUserRepository userRepository,
+    IReminderRepository reminderRepository,
+    ITornClient tornClient,
+    ILogger<TornApiKeySubmissionModal> logger)
     : ComponentInteractionModule<ModalInteractionContext>
 {
-    /// <summary>Validates the submitted key with Torn, stores it if valid, and replies privately with the result.</summary>
+    /// <summary>
+    /// Validates the submitted key with Torn and replies privately with the result. A valid key is stored, and the
+    /// user's reminders are made due so they resume with it straight away.
+    /// </summary>
     [ComponentInteraction(KeyCommands.RegisterModalId)]
     public async Task SubmitAsync()
     {
@@ -34,21 +43,22 @@ public partial class TornApiKeySubmissionModal(IRegisteredUserRepository userRep
         {
             switch (await tornClient.ValidateKeyAsync(apiKey))
             {
-                case KeyValidationResult.Valid:
+                case TornKeyStatus.Valid:
                     await userRepository.SaveTornApiKeyAsync(Context.User.Id, apiKey);
+                    await reminderRepository.MakeDueAsync(Context.User.Id);
                     logger.LogInformation("Stored a Torn API key for Discord user {UserId}", Context.User.Id);
                     reply = "Key saved. Use `/reminders` to choose your reminders. " +
                             "Use `/forget` at any time to delete your key from the database.";
                     break;
-                case KeyValidationResult.Invalid:
+                case TornKeyStatus.Invalid:
                     reply = "Torn rejected that key. Check it's correct and enabled, then try again.";
                     break;
-                case KeyValidationResult.AccessLevelTooLow:
+                case TornKeyStatus.AccessLevelTooLow:
                     reply = "That key doesn't have enough access to read cooldowns. " +
                             $"[Create a key for this bot]({TornUrls.CreateKey}), or use a Minimal Access key, " +
                             "then run `/register` again.";
                     break;
-                case KeyValidationResult.Unavailable:
+                case TornKeyStatus.Unavailable:
                 default:
                     reply = "I couldn't reach Torn to check that key. Please try again in a moment.";
                     break;

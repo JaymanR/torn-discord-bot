@@ -1,27 +1,27 @@
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
-using TornDiscordBot.Interfaces.Reminders;
-using TornDiscordBot.Models.Torn;
+using TornDiscordBot.Interfaces.ApiKey;
+using TornDiscordBot.Models.ApiKey;
 
-namespace TornDiscordBot.Services.Reminders;
+namespace TornDiscordBot.Services.ApiKey;
 
 /// <summary>An <see cref="IKeyWarningService"/> that warns users by direct message.</summary>
 public sealed class KeyWarningService(IRegisteredUserRepository users, IMessageSenderService messages)
     : IKeyWarningService
 {
     /// <inheritdoc />
-    public async Task ReportKeyStatusAsync(ulong discordUserId, KeyValidationResult keyStatus)
+    public async Task ReportKeyStatusAsync(ulong discordUserId, TornKeyStatus tornKeyStatus)
     {
-        switch (keyStatus)
+        switch (tornKeyStatus)
         {
-            case KeyValidationResult.Valid:
+            case TornKeyStatus.Valid:
                 await users.SetRejectedKeyWarningSentAsync(discordUserId, false);
                 break;
-            case KeyValidationResult.Invalid when !await users.IsRejectedKeyWarningSentAsync(discordUserId):
+            case TornKeyStatus.Invalid when !await users.IsRejectedKeyWarningSentAsync(discordUserId):
                 await SendWarningAsync(discordUserId);
                 break;
             default:
-                break; // already warned, or nothing to act on
+                break;
         }
     }
 
@@ -32,7 +32,10 @@ public sealed class KeyWarningService(IRegisteredUserRepository users, IMessageS
     {
         var warning = ReminderMessageBuilder.CreateRejectedKeyWarning();
 
-        if (await messages.TrySendDirectMessageAsync(discordUserId, warning.Text, warning.Links))
+        var sent = await messages.TrySendDirectMessageAsync(
+            discordUserId, warning.Text, warning.Links, warning.Action);
+
+        if (sent)
             await users.SetRejectedKeyWarningSentAsync(discordUserId, true);
     }
 }

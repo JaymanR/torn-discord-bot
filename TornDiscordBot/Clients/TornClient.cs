@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Clients;
@@ -10,8 +11,8 @@ namespace TornDiscordBot.Clients;
 public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : ITornClient
 {
     /// <inheritdoc />
-    public async Task<KeyValidationResult> ValidateKeyAsync(string apiKey) =>
-        (await GetCooldownsAsync(apiKey)).KeyStatus;
+    public async Task<TornKeyStatus> ValidateKeyAsync(string apiKey) =>
+        (await GetCooldownsAsync(apiKey)).TornKeyStatus;
 
     /// <inheritdoc />
     public async Task<CooldownsResult> GetCooldownsAsync(string apiKey)
@@ -33,7 +34,7 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
     /// <param name="read">Reads the data, returning <see langword="null"/> if any of it is missing.</param>
     /// <returns>The data if Torn returned it, with the status of the key.</returns>
     /// <remarks>The key is sent in the <c>Authorization</c> header and is never logged.</remarks>
-    private async Task<(KeyValidationResult KeyStatus, T? Data)> GetUserDataAsync<T>(
+    private async Task<(TornKeyStatus KeyStatus, T? Data)> GetUserDataAsync<T>(
         string apiKey, string selection, Func<JsonElement, T?> read) where T : class
     {
         try
@@ -48,28 +49,28 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
 
             if (!root.TryGetProperty("error", out var error) || !error.TryGetProperty("code", out var codeElement))
                 return root.TryGetProperty(selection, out var element) && read(element) is { } data
-                    ? (KeyValidationResult.Valid, data)
-                    : (KeyValidationResult.Unavailable, null);
+                    ? (TornKeyStatus.Valid, data)
+                    : (TornKeyStatus.Unavailable, null);
             var code = (TornApiErrorCode)codeElement.GetInt32();
             switch (code)
             {
                 case TornApiErrorCode.IncorrectKey:
                 case TornApiErrorCode.ApiKeyPaused:
-                    return (KeyValidationResult.Invalid, null);
+                    return (TornKeyStatus.Invalid, null);
                 case TornApiErrorCode.AccessLevelTooLow:
-                    return (KeyValidationResult.AccessLevelTooLow, null);
+                    return (TornKeyStatus.AccessLevelTooLow, null);
                 case TornApiErrorCode.KeyOwnerInFederalJail:
-                    return (KeyValidationResult.Valid, null);
+                    return (TornKeyStatus.Valid, null);
                 default:
                     logger.LogWarning("Torn API returned error code {Code} while reading {Selection}",
                         (int)code, selection);
-                    return (KeyValidationResult.Unavailable, null);
+                    return (TornKeyStatus.Unavailable, null);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
         {
             logger.LogWarning("Could not read {Selection} from Torn: {ExceptionType}", selection, ex.GetType().Name);
-            return (KeyValidationResult.Unavailable, null);
+            return (TornKeyStatus.Unavailable, null);
         }
     }
 

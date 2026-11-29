@@ -1,6 +1,6 @@
-using TornDiscordBot.Models.Torn;
+using TornDiscordBot.Models.ApiKey;
 
-namespace TornDiscordBot.Interfaces.Reminders;
+namespace TornDiscordBot.Interfaces.ApiKey;
 
 /// <summary>Tells users when Torn rejects their API key, as their reminders can't be checked until it works.</summary>
 public interface IKeyWarningService
@@ -10,6 +10,6 @@ public interface IKeyWarningService
     /// isn't repeated until the key has worked again or been replaced.
     /// </summary>
     /// <param name="discordUserId">The Discord user who owns the key.</param>
-    /// <param name="keyStatus">What the request showed about the key.</param>
-    Task ReportKeyStatusAsync(ulong discordUserId, KeyValidationResult keyStatus);
+    /// <param name="tornKeyStatus">What the request showed about the key.</param>
+    Task ReportKeyStatusAsync(ulong discordUserId, TornKeyStatus tornKeyStatus);
 }

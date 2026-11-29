@@ -89,6 +89,27 @@ public sealed class ReminderRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MakeDueAsync_MakesOnlyThatUsersRemindersDue_AndKeepsProgress()
+    {
+        await _repository.SetEnabledTypesAsync(User, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+        await _repository.SetEnabledTypesAsync(OtherUser, [ReminderType.DrugCooldown]);
+        foreach (var reminder in (await _repository.GetDueAsync(User, Now))
+                 .Concat(await _repository.GetDueAsync(OtherUser, Now)))
+        {
+            reminder.SentCount = 1;
+            reminder.NextCheckAt = Now.AddHours(1);
+            await _repository.UpdateAsync(reminder);
+        }
+
+        await _repository.MakeDueAsync(User);
+
+        var due = await _repository.GetDueAsync(User, Now);
+        Assert.Equal(2, due.Count);
+        Assert.All(due, reminder => Assert.Equal(1, reminder.SentCount));
+        Assert.Empty(await _repository.GetDueAsync(OtherUser, Now));
+    }
+
+    [Fact]
     public async Task UpdateAsync_DoesNotTurnAReminderBackOn()
     {
         await _repository.SetEnabledTypesAsync(User, [ReminderType.DrugCooldown]);

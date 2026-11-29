@@ -1,5 +1,5 @@
 using TornDiscordBot.Entities;
-using TornDiscordBot.Models.Torn;
+using TornDiscordBot.Models.ApiKey;
 
 namespace TornDiscordBot.Extensions;
 
@@ -12,7 +12,7 @@ public static class ReminderExtensions
     public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
 
     /// <summary>How long to wait before trying a key that Torn rejected again.</summary>
-    public static readonly TimeSpan RejectedKeyInterval = TimeSpan.FromHours(1);
+    public static readonly TimeSpan RejectedKeyInterval = TimeSpan.FromMinutes(30);
 
     /// <summary>How long to wait before trying to message a user who couldn't be messaged.</summary>
     public static readonly TimeSpan BlockedMessageInterval = TimeSpan.FromHours(1);
@@ -78,11 +78,11 @@ public static class ReminderExtensions
         /// <summary>
         /// Sets when to try again after Torn didn't return the time left. The sent count and last sent time are kept.
         /// </summary>
-        /// <param name="keyStatus">What the failed request showed about the key.</param>
+        /// <param name="tornKeyStatus">What the failed request showed about the key.</param>
         /// <param name="now">The current time.</param>
-        public void Postpone(KeyValidationResult keyStatus, DateTimeOffset now)
+        public void Postpone(TornKeyStatus tornKeyStatus, DateTimeOffset now)
         {
-            var rejected = keyStatus is KeyValidationResult.Invalid or KeyValidationResult.AccessLevelTooLow;
+            var rejected = tornKeyStatus is TornKeyStatus.Invalid or TornKeyStatus.AccessLevelTooLow;
             reminder.NextCheckAt = now + (rejected ? RejectedKeyInterval : CheckInterval);
         }
 

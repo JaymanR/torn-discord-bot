@@ -4,9 +4,12 @@ using Microsoft.Extensions.Hosting;
 using NetCord.Hosting.Services.ApplicationCommands;
 using NetCord.Hosting.Services.ComponentInteractions;
 using NetCord.Services.ComponentInteractions;
-using TornDiscordBot.Commands;
+using TornDiscordBot.Commands.ApiKey;
+using TornDiscordBot.Commands.Reminders;
 using TornDiscordBot.Data;
+using TornDiscordBot.Interfaces.ApiKey;
 using TornDiscordBot.Interfaces.Reminders;
+using TornDiscordBot.Services.ApiKey;
 using TornDiscordBot.Services.Reminders;
 
 namespace TornDiscordBot.Extensions.Startup;
@@ -23,17 +26,19 @@ public static class ReminderSetupExtensions
             builder.Services.AddSingleton<IReminderRepository, ReminderRepository>();
             builder.Services.AddTransient<IReminderService, ReminderService>();
             builder.Services.AddTransient<IKeyWarningService, KeyWarningService>();
+            builder.Services.AddTransient<IKeyVerificationService, KeyVerificationService>();
             builder.Services.AddHostedService<ReminderBackgroundService>();
         }
     }
 
     extension(IHost host)
     {
-        /// <summary>Adds the reminder slash command and menu handler.</summary>
+        /// <summary>Adds the reminder slash command, form handler and key check button.</summary>
         public void MapReminderModules()
         {
             host.AddApplicationCommandModule<ReminderCommands>();
-            host.AddComponentInteractionModule<StringMenuInteractionContext, ReminderMenuSelectionHandler>();
+            host.AddComponentInteractionModule<ModalInteractionContext, ReminderFormSubmissionModal>();
+            host.AddComponentInteractionModule<ButtonInteractionContext, CheckKeyButtonHandler>();
         }
     }
 }

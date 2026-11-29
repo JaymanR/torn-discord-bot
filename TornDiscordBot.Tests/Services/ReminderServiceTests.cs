@@ -6,8 +6,10 @@ using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
+using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
 using TornDiscordBot.Security;
+using TornDiscordBot.Services.ApiKey;
 using TornDiscordBot.Services.Reminders;
 
 namespace TornDiscordBot.Tests.Services;
@@ -201,7 +203,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.DrugCooldownEndsAt = Start + Hours(1);
         await RunUntilAsync(Hours(1, 4));
 
-        _torn.Failure = KeyValidationResult.Unavailable;
+        _torn.Failure = TornKeyStatus.Unavailable;
         await RunUntilAsync(Hours(2));
 
         _torn.Failure = null;
@@ -211,23 +213,36 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(KeyValidationResult.Invalid)]
-    [InlineData(KeyValidationResult.AccessLevelTooLow)]
-    public async Task RejectedKey_IsTriedOnlyOnceAnHour(KeyValidationResult rejection)
+    [InlineData(TornKeyStatus.Invalid)]
+    [InlineData(TornKeyStatus.AccessLevelTooLow)]
+    public async Task RejectedKey_IsTriedOnlyEvery30Minutes(TornKeyStatus rejection)
     {
         _torn.Failure = rejection;
 
         await RunUntilAsync(Hours(3));
 
-        Assert.Equal(4, _torn.Requests); // at 0, 1, 2 and 3 hours
+        Assert.Equal(7, _torn.Requests); // every 30 minutes, from 0 to 3 hours
+    }
+
+    [Fact]
+    public async Task MakingRemindersDue_TriesAFixedKeyOnTheNextRun()
+    {
+        _torn.Failure = TornKeyStatus.Invalid;
+        await RunUntilAsync(Hours(0));
+
+        _torn.Failure = null;
+        await _reminders.MakeDueAsync(UserId); // what registering a key does
+        await RunUntilAsync(Hours(0, 1));
+
+        Assert.Equal(2, _torn.Requests);
     }
 
     [Fact]
     public async Task InvalidKey_SendsOneWarning_WithButtonsToFixTheKey()
     {
         await _reminders.SetEnabledTypesAsync(UserId, Enum.GetValues<ReminderType>());
-        _torn.Failure = KeyValidationResult.Invalid;
-        _torn.BarsFailure = KeyValidationResult.Invalid;
+        _torn.Failure = TornKeyStatus.Invalid;
+        _torn.BarsFailure = TornKeyStatus.Invalid;
 
         await RunUntilAsync(Hours(5));
 
@@ -237,12 +252,13 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         var links = Assert.Single(_sender.Links);
         Assert.Equal(["Create a new key", "API settings"], links.Select(link => link.Label));
         Assert.Equal(TornUrls.CreateKey, links[0].Url);
+        Assert.Equal("Check my key", Assert.Single(_sender.Actions)?.Label);
     }
 
     [Theory]
-    [InlineData(KeyValidationResult.Unavailable)]
-    [InlineData(KeyValidationResult.AccessLevelTooLow)]
-    public async Task OtherFailures_SendNoWarning(KeyValidationResult failure)
+    [InlineData(TornKeyStatus.Unavailable)]
+    [InlineData(TornKeyStatus.AccessLevelTooLow)]
+    public async Task OtherFailures_SendNoWarning(TornKeyStatus failure)
     {
         _torn.Failure = failure;
 
@@ -254,12 +270,12 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     [Fact]
     public async Task KeyThatWorkedAgain_IsWarnedAboutIfRejectedAgain()
     {
-        _torn.Failure = KeyValidationResult.Invalid;
+        _torn.Failure = TornKeyStatus.Invalid;
         await RunUntilAsync(Hours(2));
 
         _torn.Failure = null; // the user unpauses the key
         await RunUntilAsync(Hours(4));
-        _torn.Failure = KeyValidationResult.Invalid;
+        _torn.Failure = TornKeyStatus.Invalid;
         await RunUntilAsync(Hours(8));
 
         Assert.Equal([Hours(0), Hours(4, 5)], _sender.SentAfter);
@@ -268,19 +284,19 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     [Fact]
     public async Task NewKey_IsWarnedAboutIfRejected()
     {
-        _torn.Failure = KeyValidationResult.Invalid;
+        _torn.Failure = TornKeyStatus.Invalid;
         await RunUntilAsync(Hours(0));
 
         await _users.SaveTornApiKeyAsync(UserId, Key);
         await RunUntilAsync(Hours(5));
 
-        Assert.Equal([Hours(0), Hours(1)], _sender.SentAfter);
+        Assert.Equal([Hours(0), Hours(0, 30)], _sender.SentAfter);
     }
 
     [Fact]
     public async Task BlockedKeyWarning_IsSentAfterUnblocking()
     {
-        _torn.Failure = KeyValidationResult.Invalid;
+        _torn.Failure = TornKeyStatus.Invalid;
         _sender.BlockedBy = UserId;
         await RunUntilAsync(Hours(1, 30));
 
@@ -293,12 +309,12 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     [Fact]
     public async Task KeyWarningThatFailsToSend_DoesNotRepeatTheTornRequestsEveryMinute()
     {
-        _torn.Failure = KeyValidationResult.Invalid;
+        _torn.Failure = TornKeyStatus.Invalid;
         _sender.FailFor = UserId;
 
         await RunUntilAsync(Hours(2));
 
-        Assert.Equal(3, _torn.Requests); // at 0, 1 and 2 hours
+        Assert.Equal(5, _torn.Requests); // every 30 minutes, from 0 to 2 hours
     }
 
     [Fact]
@@ -548,13 +564,13 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     public async Task KeyWithoutBarsAccess_StillSendsCooldownReminders()
     {
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown, ReminderType.EnergyFull]);
-        _torn.BarsFailure = KeyValidationResult.AccessLevelTooLow;
+        _torn.BarsFailure = TornKeyStatus.AccessLevelTooLow;
         _torn.DrugCooldownEndsAt = Start + Hours(1);
 
         await RunUntilAsync(Hours(24));
 
         Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
-        Assert.Equal(25, _torn.BarsRequests); // once an hour, from 0 to 24 hours
+        Assert.Equal(49, _torn.BarsRequests); // every 30 minutes, from 0 to 24 hours
     }
 
     [Fact]
@@ -596,13 +612,13 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public DateTimeOffset EnergyFullAt { get; set; } = Start;
         public int Energy { get; set; } = 150;
         public DateTimeOffset NerveFullAt { get; set; } = Start;
-        public KeyValidationResult? Failure { get; set; }
-        public KeyValidationResult? BarsFailure { get; set; }
+        public TornKeyStatus? Failure { get; set; }
+        public TornKeyStatus? BarsFailure { get; set; }
         public int Requests { get; private set; }
         public int BarsRequests { get; private set; }
 
-        public async Task<KeyValidationResult> ValidateKeyAsync(string apiKey) =>
-            (await GetCooldownsAsync(apiKey)).KeyStatus;
+        public async Task<TornKeyStatus> ValidateKeyAsync(string apiKey) =>
+            (await GetCooldownsAsync(apiKey)).TornKeyStatus;
 
         public Task<CooldownsResult> GetCooldownsAsync(string apiKey)
         {
@@ -612,7 +628,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
                 return Task.FromResult(new CooldownsResult(failure));
 
             var cooldowns = new Cooldowns(Remaining(DrugCooldownEndsAt), Remaining(BoosterCooldownEndsAt));
-            return Task.FromResult(new CooldownsResult(KeyValidationResult.Valid, cooldowns));
+            return Task.FromResult(new CooldownsResult(TornKeyStatus.Valid, cooldowns));
         }
 
         public Task<BarsResult> GetBarsAsync(string apiKey)
@@ -623,7 +639,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
                 return Task.FromResult(new BarsResult(failure));
 
             var bars = new Bars(Energy, Remaining(EnergyFullAt), Remaining(NerveFullAt));
-            return Task.FromResult(new BarsResult(KeyValidationResult.Valid, bars));
+            return Task.FromResult(new BarsResult(TornKeyStatus.Valid, bars));
         }
 
         private TimeSpan Remaining(DateTimeOffset endsAt) =>
@@ -638,9 +654,10 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public List<(ulong UserId, string Message)> Messages { get; } = [];
         public List<TimeSpan> SentAfter { get; } = [];
         public List<IReadOnlyList<MessageLink>> Links { get; } = [];
+        public List<MessageAction?> Actions { get; } = [];
 
         public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
-            IReadOnlyList<MessageLink>? links = null)
+            IReadOnlyList<MessageLink>? links = null, MessageAction? action = null)
         {
             if (userId == FailFor)
                 return Task.FromException<bool>(new HttpRequestException("Discord is unavailable"));
@@ -651,6 +668,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
             Messages.Add((userId, message));
             SentAfter.Add(clock.Now - Start);
             Links.Add(links ?? []);
+            Actions.Add(action);
             return Task.FromResult(true);
         }
 

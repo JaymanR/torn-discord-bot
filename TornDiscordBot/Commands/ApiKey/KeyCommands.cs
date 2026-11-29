@@ -1,13 +1,16 @@
 using NetCord;
 using NetCord.Rest;
 using NetCord.Services.ApplicationCommands;
+using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.ApiKey;
 using TornDiscordBot.Models.Torn;
 
-namespace TornDiscordBot.Commands;
+namespace TornDiscordBot.Commands.ApiKey;
 
 /// <summary>Slash commands for managing a user's Torn API key.</summary>
-public class KeyCommands(IRegisteredUserRepository userRepository) : ApplicationCommandModule<ApplicationCommandContext>
+public class KeyCommands(IRegisteredUserRepository userRepository, IKeyVerificationService keyVerification)
+    : ApplicationCommandModule<ApplicationCommandContext>
 {
     public const string RegisterModalId = "register-key";
     public const string KeyInputId = "torn-api-key";
@@ -35,6 +38,17 @@ public class KeyCommands(IRegisteredUserRepository userRepository) : Application
         };
 
         return RespondAsync(InteractionCallback.Modal(modal));
+    }
+
+    /// <summary>Checks the user's stored key, resumes their reminders if it works, and privately replies.</summary>
+    [SlashCommand("verify-key", "Check your saved Torn API key and resume your reminders")]
+    public async Task VerifyKeyAsync()
+    {
+        await RespondAsync(InteractionCallback.DeferredMessage(MessageFlags.Ephemeral));
+
+        var verification = await keyVerification.VerifyAsync(Context.User.Id);
+
+        await FollowupAsync(KeyVerificationReplyBuilder.Create(verification));
     }
 
     /// <summary>Deletes the user's stored Torn API key.</summary>

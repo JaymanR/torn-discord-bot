@@ -4,9 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
-using TornDiscordBot.Models.Torn;
+using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Security;
-using TornDiscordBot.Services.Reminders;
+using TornDiscordBot.Services.ApiKey;
 
 namespace TornDiscordBot.Tests.Services;
 
@@ -42,11 +42,11 @@ public sealed class KeyWarningServiceTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(KeyValidationResult.Valid, 0)]
-    [InlineData(KeyValidationResult.Invalid, 1)]
-    [InlineData(KeyValidationResult.AccessLevelTooLow, 0)]
-    [InlineData(KeyValidationResult.Unavailable, 0)]
-    public async Task ReportingAStatusTwice_WarnsAtMostOnce(KeyValidationResult status, int expectedWarnings)
+    [InlineData(TornKeyStatus.Valid, 0)]
+    [InlineData(TornKeyStatus.Invalid, 1)]
+    [InlineData(TornKeyStatus.AccessLevelTooLow, 0)]
+    [InlineData(TornKeyStatus.Unavailable, 0)]
+    public async Task ReportingAStatusTwice_WarnsAtMostOnce(TornKeyStatus status, int expectedWarnings)
     {
         await _keyWarningService.ReportKeyStatusAsync(UserId, status);
         await _keyWarningService.ReportKeyStatusAsync(UserId, status);
@@ -60,7 +60,7 @@ public sealed class KeyWarningServiceTests : IAsyncLifetime
         public int Sent { get; private set; }
 
         public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
-            IReadOnlyList<MessageLink>? links = null)
+            IReadOnlyList<MessageLink>? links = null, MessageAction? action = null)
         {
             Sent++;
             return Task.FromResult(true);

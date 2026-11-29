@@ -1,7 +1,7 @@
-namespace TornDiscordBot.Models.Torn;
+namespace TornDiscordBot.Models.ApiKey;
 
 /// <summary>The outcome of checking a Torn API key.</summary>
-public enum KeyValidationResult
+public enum TornKeyStatus
 {
     /// <summary>Key works and can read the requested data.</summary>
     Valid,

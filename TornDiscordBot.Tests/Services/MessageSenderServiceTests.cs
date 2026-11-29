@@ -72,6 +72,22 @@ public sealed class MessageSenderServiceTests
     }
 
     [Fact]
+    public async Task TrySendDirectMessageAsync_SendsAnActionButtonBeforeTheLinks()
+    {
+        var discord = new FakeDiscord(HttpStatusCode.OK, SentMessageJson);
+        MessageLink[] links = [new("API settings", "https://www.torn.com/preferences.php#tab=api")];
+
+        await CreateSender(discord).TrySendDirectMessageAsync(
+            UserId, "Hello", links, new MessageAction("Check my key", "check-key"));
+
+        using var body = JsonDocument.Parse(discord.Requests[^1].Body);
+        var row = Assert.Single(body.RootElement.GetProperty("components").EnumerateArray());
+        var buttons = row.GetProperty("components").EnumerateArray().ToList();
+        Assert.Equal(["Check my key", "API settings"], buttons.Select(b => b.GetProperty("label").GetString()));
+        Assert.Equal("check-key", buttons[0].GetProperty("custom_id").GetString());
+    }
+
+    [Fact]
     public async Task TrySendDirectMessageAsync_SendsNoButtons_WithoutLinks()
     {
         var discord = new FakeDiscord(HttpStatusCode.OK, SentMessageJson);

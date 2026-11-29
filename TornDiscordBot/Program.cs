@@ -23,7 +23,7 @@ builder.Services
     .AddDiscordGateway(options => options.Token = token)
     .AddApplicationCommands()
     .AddComponentInteractions<ModalInteraction, ModalInteractionContext>()
-    .AddComponentInteractions<StringMenuInteraction, StringMenuInteractionContext>();
+    .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>();
 
 var host = builder.Build();
 
