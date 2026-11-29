@@ -14,6 +14,7 @@ public sealed class ReminderService(
     IRegisteredUserRepository users,
     ITornClient torn,
     IMessageSenderService messages,
+    IKeyWarningService keyWarnings,
     TimeProvider time,
     ILogger<ReminderService> logger) : IReminderService
 {
@@ -50,6 +51,9 @@ public sealed class ReminderService(
 
         foreach (var reminder in dueReminders)
             await ProcessReminderAsync(reminder, countdowns[reminder.Type], now);
+
+        foreach (var keyStatus in countdowns.Values.Select(countdown => countdown.KeyStatus).Distinct())
+            await keyWarnings.ReportKeyStatusAsync(userId, keyStatus);
     }
 
     /// <summary>Gets the countdowns for the given reminders, requesting only the data they need from Torn.</summary>

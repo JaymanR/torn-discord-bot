@@ -22,6 +22,7 @@ public static class ReminderSetupExtensions
             builder.Services.TryAddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<IReminderRepository, ReminderRepository>();
             builder.Services.AddTransient<IReminderService, ReminderService>();
+            builder.Services.AddTransient<IKeyWarningService, KeyWarningService>();
             builder.Services.AddHostedService<ReminderBackgroundService>();
         }
     }

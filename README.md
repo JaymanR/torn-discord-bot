@@ -6,9 +6,9 @@ your reminders, and the bot does the checking.
 
 ## Getting started
 
-1. Create a Minimal Access key in your
-   [Torn API settings](https://www.torn.com/preferences.php#tab=api).
-2. Run `/register` and paste the key into the form that opens.
+1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Torn%20Discord%20Bot&user=bars,cooldowns),
+   which asks only for your cooldowns and bars. A Minimal Access key works too.
+2. Run `/register` and paste the key into the form that opens. The form has the same link.
 3. Run `/reminders` and select the reminders you want.
 
 The bot has to share a server with you, and that server's privacy settings must allow direct messages from server
@@ -66,6 +66,9 @@ If something goes wrong, the bot tries again later:
 | Torn can't be reached or returns an error | 5 minutes |
 | Torn rejects your key, or the key lacks access | 1 hour |
 | The bot can't send you a direct message | 1 hour |
+
+If Torn says your key is invalid or paused, the bot sends you one direct message with buttons to create a new key
+or open your API key settings. It won't send another until your key has worked again or you've registered a new one.
 
 ## Your API key
 

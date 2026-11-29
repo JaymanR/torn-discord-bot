@@ -50,7 +50,8 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         _users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
         _reminders = new ReminderRepository(factory);
-        _reminderService = new ReminderService(_reminders, _users, _torn, _sender, _clock,
+        var keyWarnings = new KeyWarningService(_users, _sender);
+        _reminderService = new ReminderService(_reminders, _users, _torn, _sender, keyWarnings, _clock,
             NullLogger<ReminderService>.Instance);
 
         await _users.SaveTornApiKeyAsync(UserId, Key);
@@ -219,7 +220,85 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await RunUntilAsync(Hours(3));
 
         Assert.Equal(4, _torn.Requests); // at 0, 1, 2 and 3 hours
+    }
+
+    [Fact]
+    public async Task InvalidKey_SendsOneWarning_WithButtonsToFixTheKey()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, Enum.GetValues<ReminderType>());
+        _torn.Failure = KeyValidationResult.Invalid;
+        _torn.BarsFailure = KeyValidationResult.Invalid;
+
+        await RunUntilAsync(Hours(5));
+
+        var (recipient, message) = Assert.Single(_sender.Messages);
+        Assert.Equal(UserId, recipient);
+        Assert.Contains("rejected your API key", message);
+        var links = Assert.Single(_sender.Links);
+        Assert.Equal(["Create a new key", "API settings"], links.Select(link => link.Label));
+        Assert.Equal(TornUrls.CreateKey, links[0].Url);
+    }
+
+    [Theory]
+    [InlineData(KeyValidationResult.Unavailable)]
+    [InlineData(KeyValidationResult.AccessLevelTooLow)]
+    public async Task OtherFailures_SendNoWarning(KeyValidationResult failure)
+    {
+        _torn.Failure = failure;
+
+        await RunUntilAsync(Hours(5));
+
         Assert.Empty(_sender.Messages);
+    }
+
+    [Fact]
+    public async Task KeyThatWorkedAgain_IsWarnedAboutIfRejectedAgain()
+    {
+        _torn.Failure = KeyValidationResult.Invalid;
+        await RunUntilAsync(Hours(2));
+
+        _torn.Failure = null; // the user unpauses the key
+        await RunUntilAsync(Hours(4));
+        _torn.Failure = KeyValidationResult.Invalid;
+        await RunUntilAsync(Hours(8));
+
+        Assert.Equal([Hours(0), Hours(4, 5)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task NewKey_IsWarnedAboutIfRejected()
+    {
+        _torn.Failure = KeyValidationResult.Invalid;
+        await RunUntilAsync(Hours(0));
+
+        await _users.SaveTornApiKeyAsync(UserId, Key);
+        await RunUntilAsync(Hours(5));
+
+        Assert.Equal([Hours(0), Hours(1)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task BlockedKeyWarning_IsSentAfterUnblocking()
+    {
+        _torn.Failure = KeyValidationResult.Invalid;
+        _sender.BlockedBy = UserId;
+        await RunUntilAsync(Hours(1, 30));
+
+        _sender.BlockedBy = null;
+        await RunUntilAsync(Hours(5));
+
+        Assert.Equal([Hours(2)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task KeyWarningThatFailsToSend_DoesNotRepeatTheTornRequestsEveryMinute()
+    {
+        _torn.Failure = KeyValidationResult.Invalid;
+        _sender.FailFor = UserId;
+
+        await RunUntilAsync(Hours(2));
+
+        Assert.Equal(3, _torn.Requests); // at 0, 1 and 2 hours
     }
 
     [Fact]

@@ -29,6 +29,9 @@ namespace TornDiscordBot.Data.Migrations
                         .IsRequired()
                         .HasColumnType("BLOB");
 
+                    b.Property<bool>("RejectedKeyWarningSent")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("DiscordUserId");
 
                     b.ToTable("RegisteredUsers");

@@ -2,6 +2,7 @@ using NetCord;
 using NetCord.Rest;
 using NetCord.Services.ApplicationCommands;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Commands;
 
@@ -19,6 +20,8 @@ public class KeyCommands(IRegisteredUserRepository userRepository) : Application
         {
             Components =
             [
+                new TextDisplayProperties(
+                    $"[Create a key for this bot]({TornUrls.CreateKey}), or paste a Minimal Access key."),
                 new LabelProperties(
                     "Torn API key",
                     new TextInputProperties(KeyInputId, TextInputStyle.Short)
@@ -28,9 +31,6 @@ public class KeyCommands(IRegisteredUserRepository userRepository) : Application
                         Required = true,
                         Placeholder = "16 characters"
                     })
-                {
-                    Description = "Create a Minimal Access key at torn.com/preferences.php#tab=api"
-                }
             ]
         };
 
