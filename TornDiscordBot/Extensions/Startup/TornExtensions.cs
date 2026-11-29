@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TornDiscordBot.Clients;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Extensions.Startup;
 
@@ -15,7 +16,7 @@ public static class TornExtensions
         {
             builder.Services.AddHttpClient<ITornClient, TornClient>(client =>
             {
-                client.BaseAddress = new Uri("https://api.torn.com/v2/");
+                client.BaseAddress = new Uri(TornUrls.ApiBase);
                 client.Timeout = TimeSpan.FromSeconds(15);
             });
         }

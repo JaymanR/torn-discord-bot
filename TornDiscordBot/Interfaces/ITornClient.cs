@@ -1,3 +1,4 @@
+using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Interfaces;
@@ -8,7 +9,7 @@ public interface ITornClient
     /// <summary>Checks that a key can read the owner's cooldowns.</summary>
     /// <param name="apiKey">The Torn API key to check.</param>
     /// <returns>The outcome of the check.</returns>
-    Task<KeyValidationResult> ValidateKeyAsync(string apiKey);
+    Task<TornKeyStatus> ValidateKeyAsync(string apiKey);
 
     /// <summary>Gets the cooldowns of the key's owner.</summary>
     /// <param name="apiKey">The owner's Torn API key.</param>

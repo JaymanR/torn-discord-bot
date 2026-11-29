@@ -19,6 +19,33 @@ public sealed class ReminderMessageBuilderTests
         });
     }
 
+    [Fact]
+    public void CreateConfirmation_NamesEveryReminderType()
+    {
+        var message = ReminderMessageBuilder.CreateConfirmation(Enum.GetValues<ReminderType>());
+
+        Assert.Equal(
+            "Reminders for the drug cooldown, the booster cooldown, a full energy bar and a full nerve bar are now on.",
+            message.Text);
+        Assert.Empty(message.Links);
+    }
+
+    [Fact]
+    public void CreateConfirmation_NamesASingleReminder()
+    {
+        var message = ReminderMessageBuilder.CreateConfirmation([ReminderType.EnergyFull]);
+
+        Assert.Equal("Reminders for a full energy bar are now on.", message.Text);
+    }
+
+    [Fact]
+    public void CreateConfirmation_JoinsTwoRemindersWithAnd()
+    {
+        var message = ReminderMessageBuilder.CreateConfirmation([ReminderType.NerveFull, ReminderType.DrugCooldown]);
+
+        Assert.Equal("Reminders for the drug cooldown and a full nerve bar are now on.", message.Text);
+    }
+
     [Theory]
     [InlineData(ReminderType.DrugCooldown, "Items - Drugs", "https://www.torn.com/item.php#drugs-items")]
     [InlineData(ReminderType.BoosterCooldown, "Items", "https://www.torn.com/item.php")]

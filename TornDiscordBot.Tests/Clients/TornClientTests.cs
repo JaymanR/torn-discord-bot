@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using TornDiscordBot.Clients;
+using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Tests.Clients;
@@ -25,15 +26,15 @@ public class TornClientTests
     }
 
     [Theory]
-    [InlineData(CooldownsJson, KeyValidationResult.Valid)]
-    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", KeyValidationResult.Invalid)]
-    [InlineData("""{"error":{"code":18,"error":"Key paused"}}""", KeyValidationResult.Invalid)]
-    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", KeyValidationResult.AccessLevelTooLow)]
-    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", KeyValidationResult.Valid)]
-    [InlineData("""{"error":{"code":5,"error":"Too many requests"}}""", KeyValidationResult.Unavailable)]
-    [InlineData("""{"unexpected":true}""", KeyValidationResult.Unavailable)]
-    [InlineData("<html>Bad gateway</html>", KeyValidationResult.Unavailable)]
-    public async Task ValidateKeyAsync_MapsResponse(string body, KeyValidationResult expected)
+    [InlineData(CooldownsJson, TornKeyStatus.Valid)]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"error":{"code":18,"error":"Key paused"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", TornKeyStatus.Valid)]
+    [InlineData("""{"error":{"code":5,"error":"Too many requests"}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"unexpected":true}""", TornKeyStatus.Unavailable)]
+    [InlineData("<html>Bad gateway</html>", TornKeyStatus.Unavailable)]
+    public async Task ValidateKeyAsync_MapsResponse(string body, TornKeyStatus expected)
     {
         var result = await CreateClient(new FakeHandler(body)).ValidateKeyAsync(Key);
 
@@ -47,7 +48,7 @@ public class TornClientTests
 
         var result = await CreateClient(handler).ValidateKeyAsync(Key);
 
-        Assert.Equal(KeyValidationResult.Unavailable, result);
+        Assert.Equal(TornKeyStatus.Unavailable, result);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public class TornClientTests
 
         var result = await CreateClient(handler).GetCooldownsAsync(Key);
 
-        Assert.Equal(KeyValidationResult.Valid, result.KeyStatus);
+        Assert.Equal(TornKeyStatus.Valid, result.TornKeyStatus);
         Assert.Equal(new Cooldowns(Drug: TimeSpan.FromHours(1), Booster: TimeSpan.FromSeconds(10)), result.Cooldowns);
     }
 
@@ -86,7 +87,7 @@ public class TornClientTests
 
         Assert.Equal("https://api.torn.com/v2/user/bars", handler.Request?.RequestUri?.ToString());
         Assert.Equal(Key, handler.Request?.Headers.Authorization?.Parameter);
-        Assert.Equal(KeyValidationResult.Valid, result.KeyStatus);
+        Assert.Equal(TornKeyStatus.Valid, result.TornKeyStatus);
         var expected = new Bars(
             CurrentEnergy: 100,
             EnergyFullIn: TimeSpan.FromSeconds(5720),
@@ -95,19 +96,19 @@ public class TornClientTests
     }
 
     [Theory]
-    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", KeyValidationResult.Invalid)]
-    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", KeyValidationResult.AccessLevelTooLow)]
-    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", KeyValidationResult.Valid)]
-    [InlineData("""{"bars":{}}""", KeyValidationResult.Unavailable)]
-    [InlineData("""{"bars":{"energy":{"current":100}}}""", KeyValidationResult.Unavailable)]
-    [InlineData("""{"bars":{"energy":{"full_time":0}}}""", KeyValidationResult.Unavailable)]
-    [InlineData("""{"bars":{"energy":{"current":100,"full_time":0}}}""", KeyValidationResult.Unavailable)]
-    [InlineData("""{"bars":{"energy":{"current":100,"full_time":0},"nerve":{}}}""", KeyValidationResult.Unavailable)]
-    public async Task GetBarsAsync_ReturnsNoBars_WhenTornDoesNotSendThem(string body, KeyValidationResult expected)
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", TornKeyStatus.Valid)]
+    [InlineData("""{"bars":{}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"current":100}}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"full_time":0}}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"current":100,"full_time":0}}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"current":100,"full_time":0},"nerve":{}}}""", TornKeyStatus.Unavailable)]
+    public async Task GetBarsAsync_ReturnsNoBars_WhenTornDoesNotSendThem(string body, TornKeyStatus expected)
     {
         var result = await CreateClient(new FakeHandler(body)).GetBarsAsync(Key);
 
-        Assert.Equal(expected, result.KeyStatus);
+        Assert.Equal(expected, result.TornKeyStatus);
         Assert.Null(result.Bars);
     }
 

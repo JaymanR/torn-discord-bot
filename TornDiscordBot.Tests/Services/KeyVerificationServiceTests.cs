@@ -1,0 +1,185 @@
+using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using TornDiscordBot.Data;
+using TornDiscordBot.Entities;
+using TornDiscordBot.Interfaces;
+using TornDiscordBot.Models;
+using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.Torn;
+using TornDiscordBot.Security;
+using TornDiscordBot.Services.ApiKey;
+
+namespace TornDiscordBot.Tests.Services;
+
+/// <summary>
+/// Tests for <see cref="KeyVerificationService"/> with a real temporary SQLite database and a stand-in for Torn.
+/// </summary>
+public sealed class KeyVerificationServiceTests : IAsyncLifetime
+{
+    private const ulong UserId = 42;
+
+    private static readonly DateTimeOffset Later = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"bot-verify-tests-{Guid.NewGuid():N}.db");
+    private readonly FakeTornClient _torn = new();
+    private ServiceProvider _services = null!;
+    private RegisteredUserRepository _users = null!;
+    private ReminderRepository _reminders = null!;
+    private KeyVerificationService _keyVerificationService = null!;
+
+    public async Task InitializeAsync()
+    {
+        _services = new ServiceCollection()
+            .AddDbContextFactory<BotDbContext>(o => o.UseSqlite($"Data Source={_databasePath};Pooling=False"))
+            .BuildServiceProvider();
+        var factory = _services.GetRequiredService<IDbContextFactory<BotDbContext>>();
+
+        await using var db = await factory.CreateDbContextAsync();
+        await db.Database.MigrateAsync();
+
+        _users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
+        _reminders = new ReminderRepository(factory);
+        var keyWarnings = new KeyWarningService(_users, new UnusedSender());
+        _keyVerificationService = new KeyVerificationService(_users, _reminders, _torn, keyWarnings);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        File.Delete(_databasePath);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_SaysWhenTheUserIsNotRegistered()
+    {
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.Equal(new KeyVerificationResult(KeyStatus: null), verification);
+        Assert.Equal(0, _torn.Requests);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ResumesRemindersAndClearsTheWarning_WhenTheKeyWorks()
+    {
+        await RegisterWithPostponedReminderAsync(ReminderType.DrugCooldown);
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.Equal(new KeyVerificationResult(TornKeyStatus.Valid, IsResumingReminders: true), verification);
+        Assert.Single(await _reminders.GetDueAsync(UserId, Later));
+        Assert.False(await _users.IsRejectedKeyWarningSentAsync(UserId));
+    }
+
+    [Fact]
+    public async Task VerifyAsync_DoesNotReportResuming_WhenTheUserWasNeverWarned()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown]);
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.False(verification.IsResumingReminders);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_DoesNotReportResuming_WhenNoRemindersAreOn()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        await _users.SetRejectedKeyWarningSentAsync(UserId, true);
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.False(verification.IsResumingReminders);
+    }
+
+    [Theory]
+    [InlineData(TornKeyStatus.Invalid)]
+    [InlineData(TornKeyStatus.AccessLevelTooLow)]
+    [InlineData(TornKeyStatus.Unavailable)]
+    public async Task VerifyAsync_ChangesNothing_WhenTheKeyCannotBeUsed(TornKeyStatus status)
+    {
+        await RegisterWithPostponedReminderAsync(ReminderType.DrugCooldown);
+        _torn.TornKeyStatus = status;
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.Equal(new KeyVerificationResult(status), verification);
+        Assert.Empty(await _reminders.GetDueAsync(UserId, Later));
+        Assert.True(await _users.IsRejectedKeyWarningSentAsync(UserId));
+    }
+
+    [Theory]
+    [InlineData(ReminderType.EnergyFull)]
+    [InlineData(ReminderType.NerveFull)]
+    public async Task VerifyAsync_ReportsMissingBarsAccess_WhenABarReminderIsOn(ReminderType type)
+    {
+        await RegisterWithPostponedReminderAsync(type);
+        _torn.BarsStatus = TornKeyStatus.AccessLevelTooLow;
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.True(verification.IsMissingBarsAccess);
+    }
+
+    [Fact]
+    public async Task IsMissingBarsAccessAsync_DoesNotAskForBars_WhenNoReminderNeedsThem()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        _torn.BarsStatus = TornKeyStatus.AccessLevelTooLow;
+
+        var missing = await _keyVerificationService.IsMissingBarsAccessAsync(
+            UserId, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+
+        Assert.False(missing);
+        Assert.Equal(0, _torn.Requests);
+    }
+
+    /// <summary>
+    /// Registers a user as they are after their key was rejected: warned, with a reminder that isn't due yet.
+    /// </summary>
+    private async Task RegisterWithPostponedReminderAsync(ReminderType type)
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        await _users.SetRejectedKeyWarningSentAsync(UserId, true);
+        await _reminders.SetEnabledTypesAsync(UserId, [type]);
+
+        var reminder = Assert.Single(await _reminders.GetDueAsync(UserId, Later));
+        reminder.NextCheckAt = Later.AddMinutes(30);
+        await _reminders.UpdateAsync(reminder);
+    }
+
+    /// <summary>Answers with chosen key statuses and counts the requests.</summary>
+    private sealed class FakeTornClient : ITornClient
+    {
+        public TornKeyStatus TornKeyStatus { get; set; } = TornKeyStatus.Valid;
+        public TornKeyStatus BarsStatus { get; set; } = TornKeyStatus.Valid;
+        public int Requests { get; private set; }
+
+        public Task<TornKeyStatus> ValidateKeyAsync(string apiKey)
+        {
+            Requests++;
+            return Task.FromResult(TornKeyStatus);
+        }
+
+        public Task<CooldownsResult> GetCooldownsAsync(string apiKey) =>
+            throw new NotSupportedException("Verification only validates the key.");
+
+        public Task<BarsResult> GetBarsAsync(string apiKey)
+        {
+            Requests++;
+            return Task.FromResult(new BarsResult(BarsStatus));
+        }
+    }
+
+    /// <summary>Verification never sends a message.</summary>
+    private sealed class UnusedSender : IMessageSenderService
+    {
+        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
+            IReadOnlyList<MessageLink>? links = null, MessageAction? action = null) =>
+            throw new NotSupportedException("Verification replies to the user instead.");
+
+        public Task SendMessageInChannelAsync(ulong channelId, string message) =>
+            throw new NotSupportedException("Verification replies to the user instead.");
+    }
+}

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using NetCord.Hosting.Services.ApplicationCommands;
 using NetCord.Hosting.Services.ComponentInteractions;
 using NetCord.Services.ComponentInteractions;
-using TornDiscordBot.Commands;
+using TornDiscordBot.Commands.ApiKey;
 using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Security;

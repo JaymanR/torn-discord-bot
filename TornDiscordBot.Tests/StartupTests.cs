@@ -14,7 +14,7 @@ using TornDiscordBot.Extensions.Startup;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models;
-using TornDiscordBot.Models.Torn;
+using TornDiscordBot.Models.ApiKey;
 
 namespace TornDiscordBot.Tests;
 
@@ -77,7 +77,7 @@ public sealed class StartupTests : IDisposable
 
         var result = await host.Services.GetRequiredService<ITornClient>().ValidateKeyAsync(Key);
 
-        Assert.Equal(KeyValidationResult.Valid, result);
+        Assert.Equal(TornKeyStatus.Valid, result);
         Assert.Equal("https://api.torn.com/v2/user/cooldowns", _torn.RequestUri?.ToString());
     }
 
@@ -103,8 +103,8 @@ public sealed class StartupTests : IDisposable
             .AddDiscordGateway()
             .AddApplicationCommands()
             .AddComponentInteractions<ModalInteraction, ModalInteractionContext>()
-            .AddComponentInteractions<StringMenuInteraction, StringMenuInteractionContext>();
-        using var host = builder.Build(); // never started, so nothing connects to Discord
+            .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>();
+        using var host = builder.Build();
 
         host.MapRegistrationModules();
         host.MapReminderModules();
@@ -115,7 +115,7 @@ public sealed class StartupTests : IDisposable
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
 
-        Assert.Throws<InvalidOperationException>(() => builder.AddRegistrationDependencies());
+        Assert.Throws<InvalidOperationException>(builder.AddRegistrationDependencies);
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public sealed class StartupTests : IDisposable
     private sealed class SilentSender : IMessageSenderService
     {
         public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
-            IReadOnlyList<MessageLink>? links = null) => Task.FromResult(true);
+            IReadOnlyList<MessageLink>? links = null, MessageAction? action = null) => Task.FromResult(true);
 
         public Task SendMessageInChannelAsync(ulong channelId, string message) => Task.CompletedTask;
     }

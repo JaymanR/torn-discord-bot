@@ -9,7 +9,7 @@ your reminders, and the bot does the checking.
 1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Torn%20Discord%20Bot&user=bars,cooldowns),
    which asks only for your cooldowns and bars. A Minimal Access key works too.
 2. Run `/register` and paste the key into the form that opens. The form has the same link.
-3. Run `/reminders` and select the reminders you want.
+3. Run `/reminders`, tick the reminders you want and submit the form.
 
 The bot has to share a server with you, and that server's privacy settings must allow direct messages from server
 members.
@@ -19,7 +19,8 @@ members.
 | Command | What it does |
 |---|---|
 | `/register` | Links your Torn API key. Run it again to replace the key. |
-| `/reminders` | Opens a menu to turn reminders on or off. You need to register first. |
+| `/reminders` | Opens a form to turn reminders on or off. You need to register first. |
+| `/verify-key` | Checks your saved key and, if it works, resumes your reminders. |
 | `/forget` | Deletes your stored API key and your reminder settings. |
 
 The bot's replies to these commands are visible only to you.
@@ -39,8 +40,7 @@ Torn page.
 ### How they work
 
 - Reminders are off until you turn them on.
-- When you save a selection with at least one reminder on, the bot sends a direct message to check that it can
-  reach you.
+- When you turn a reminder on, the bot sends a direct message naming it, which also checks that it can reach you.
 - A reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below full. Turning
   one on when there's nothing to wait for sends nothing until the next time.
 - If you don't start a new cooldown or spend from the bar, you get up to three messages:
@@ -64,11 +64,14 @@ If something goes wrong, the bot tries again later:
 | Problem | Next try |
 |---|---|
 | Torn can't be reached or returns an error | 5 minutes |
-| Torn rejects your key, or the key lacks access | 1 hour |
+| Torn rejects your key, or the key lacks access | 30 minutes |
 | The bot can't send you a direct message | 1 hour |
 
-If Torn says your key is invalid or paused, the bot sends you one direct message with buttons to create a new key
-or open your API key settings. It won't send another until your key has worked again or you've registered a new one.
+If Torn says your key is invalid or paused, the bot sends you one direct message with buttons to check the key
+again, create a new one or open your API key settings. It won't send another until your key has worked again or
+you've registered a new one.
+
+After unpausing a key, press **Check my key** or run `/verify-key` to resume your reminders straight away.
 
 ## Your API key
 

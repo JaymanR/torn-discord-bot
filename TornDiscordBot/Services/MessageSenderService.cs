@@ -1,3 +1,4 @@
+using NetCord;
 using NetCord.Rest;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
@@ -15,12 +16,12 @@ public class MessageSenderService(RestClient client) : IMessageSenderService
 
     /// <inheritdoc />
     public async Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
-        IReadOnlyList<MessageLink>? links = null)
+        IReadOnlyList<MessageLink>? links = null, MessageAction? action = null)
     {
         try
         {
             var channel = await client.GetDMChannelAsync(userId);
-            await client.SendMessageAsync(channel.Id, CreateMessage(message, links));
+            await client.SendMessageAsync(channel.Id, CreateMessage(message, links, action));
             return true;
         }
         catch (RestException ex) when (ex.Error?.Code is CannotMessageUser or NoMutualServer)
@@ -35,16 +36,21 @@ public class MessageSenderService(RestClient client) : IMessageSenderService
         return client.SendMessageAsync(channelId, new MessageProperties { Content = message });
     }
 
-    /// <summary>Creates a message with a row of link buttons, if there are any links.</summary>
-    private static MessageProperties CreateMessage(string content, IReadOnlyList<MessageLink>? links)
+    /// <summary>Creates a message with a row of buttons, if there are any.</summary>
+    private static MessageProperties CreateMessage(
+        string content, IReadOnlyList<MessageLink>? links, MessageAction? action)
     {
+        List<IActionRowComponentProperties> buttons = [];
+
+        if (action is not null)
+            buttons.Add(new ButtonProperties(action.Id, action.Label, ButtonStyle.Primary));
+
+        buttons.AddRange((links ?? []).Select(link => new LinkButtonProperties(link.Url, link.Label)));
+
         var message = new MessageProperties { Content = content };
 
-        if (links is { Count: > 0 })
-        {
-            var buttons = links.Select(link => new LinkButtonProperties(link.Url, link.Label));
+        if (buttons.Count > 0)
             message.Components = [new ActionRowProperties(buttons)];
-        }
 
         return message;
     }

@@ -28,6 +28,10 @@ public interface IReminderRepository
     /// <param name="types">The kinds of reminder to have on.</param>
     Task SetEnabledTypesAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types);
 
+    /// <summary>Makes all of a user's reminders due to be checked straight away. Their progress is kept.</summary>
+    /// <param name="discordUserId">The Discord user being reminded.</param>
+    Task MakeDueAsync(ulong discordUserId);
+
     /// <summary>Saves a reminder's progress. Does nothing if the reminder has been turned off.</summary>
     /// <param name="reminder">The reminder to save.</param>
     Task UpdateAsync(Reminder reminder);
