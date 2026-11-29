@@ -1,10 +1,11 @@
 using TornDiscordBot.Entities;
 using TornDiscordBot.Models;
 using TornDiscordBot.Models.Reminders;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Builders;
 
-/// <summary>Builds the direct message that each kind of reminder sends.</summary>
+/// <summary>Builds the direct messages about reminders.</summary>
 public static class ReminderMessageBuilder
 {
     /// <summary>Creates the message for a kind of reminder, with buttons that open the matching Torn pages.</summary>
@@ -31,4 +32,16 @@ public static class ReminderMessageBuilder
         ]),
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
     };
+
+    /// <summary>
+    /// Creates the warning that Torn rejects the user's key, with buttons that create a new key or open the user's
+    /// API key settings.
+    /// </summary>
+    public static ReminderMessage CreateRejectedKeyWarning() => new(
+        "⚠️ Torn rejected your API key, so your reminders have stopped. If you paused it, unpause it. If you deleted " +
+        "it, create a new one and run `/register`. Reminders resume within an hour.",
+        [
+            new MessageLink("Create a new key", TornUrls.CreateKey),
+            new MessageLink("API settings", "https://www.torn.com/preferences.php#tab=api")
+        ]);
 }

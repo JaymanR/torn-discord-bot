@@ -105,6 +105,30 @@ public sealed class RegisteredUserRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SetRejectedKeyWarningSentAsync_ChangesOnlyThatUser()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        await _repository.SaveTornApiKeyAsync(OtherUser, OtherKey);
+        Assert.False(await _repository.IsRejectedKeyWarningSentAsync(User));
+
+        await _repository.SetRejectedKeyWarningSentAsync(User, true);
+
+        Assert.True(await _repository.IsRejectedKeyWarningSentAsync(User));
+        Assert.False(await _repository.IsRejectedKeyWarningSentAsync(OtherUser));
+    }
+
+    [Fact]
+    public async Task SaveApiKeyAsync_ClearsTheRejectedKeyWarning()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        await _repository.SetRejectedKeyWarningSentAsync(User, true);
+
+        await _repository.SaveTornApiKeyAsync(User, OtherKey);
+
+        Assert.False(await _repository.IsRejectedKeyWarningSentAsync(User));
+    }
+
+    [Fact]
     public async Task DeleteAsync_RemovesOnlyThatUser()
     {
         await _repository.SaveTornApiKeyAsync(User, Key);

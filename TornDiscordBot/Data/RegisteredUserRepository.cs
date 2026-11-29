@@ -18,9 +18,9 @@ public sealed class RegisteredUserRepository(IDbContextFactory<BotDbContext> dbF
         var blob = protector.Protect(apiKey, discordUserId);
 
         await using var db = await dbFactory.CreateDbContextAsync();
-        var existing = await db.RegisteredUsers.FindAsync([discordUserId]);
+        var registeredUser = await db.RegisteredUsers.FindAsync([discordUserId]);
 
-        if (existing is null)
+        if (registeredUser is null)
         {
             db.RegisteredUsers.Add(new RegisteredUser
             {
@@ -31,7 +31,8 @@ public sealed class RegisteredUserRepository(IDbContextFactory<BotDbContext> dbF
         }
         else
         {
-            existing.EncryptedTornApiKey = blob; // CreatedAt stays as the first registration time
+            registeredUser.EncryptedTornApiKey = blob;
+            registeredUser.RejectedKeyWarningSent = false;
         }
 
         await db.SaveChangesAsync();
@@ -57,6 +58,25 @@ public sealed class RegisteredUserRepository(IDbContextFactory<BotDbContext> dbF
         await using var db = await dbFactory.CreateDbContextAsync();
 
         return await db.RegisteredUsers.AnyAsync(u => u.DiscordUserId == discordUserId);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> IsRejectedKeyWarningSentAsync(ulong discordUserId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        return await db.RegisteredUsers
+            .AnyAsync(u => u.DiscordUserId == discordUserId && u.RejectedKeyWarningSent);
+    }
+
+    /// <inheritdoc />
+    public async Task SetRejectedKeyWarningSentAsync(ulong discordUserId, bool sent)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        await db.RegisteredUsers
+            .Where(u => u.DiscordUserId == discordUserId && u.RejectedKeyWarningSent != sent)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.RejectedKeyWarningSent, sent));
     }
 
     /// <inheritdoc />
