@@ -10,10 +10,10 @@ public sealed class SettingsPanelBuilderTests
 {
     [Theory]
     [InlineData(0, 15, "Off. Each reminder is sent once.")]
-    [InlineData(1, 15, "Repeats once, 15 minutes after the reminder.")]
-    [InlineData(1, 60, "Repeats once, 1 hour after the reminder.")]
-    [InlineData(3, 30, "Repeats 3 times, 30 minutes apart.")]
-    [InlineData(5, 120, "Repeats 5 times, 2 hours apart.")]
+    [InlineData(1, 15, "Repeats once if you take no action, 15 minutes after the reminder.")]
+    [InlineData(1, 60, "Repeats once if you take no action, 1 hour after the reminder.")]
+    [InlineData(3, 30, "Repeats 3 times if you take no action, 30 minutes apart.")]
+    [InlineData(5, 120, "Repeats 5 times if you take no action, 2 hours apart.")]
     public void Panel_SaysHowRemindersRepeat(int repeats, int minutes, string expected)
     {
         var contents = GetContents(new SnoozeSettings(repeats, TimeSpan.FromMinutes(minutes)));
@@ -56,7 +56,7 @@ public sealed class SettingsPanelBuilderTests
 
         var description = SettingsPanelBuilder.DescribeSnoozeChange(SnoozeSettings.Default, after);
 
-        Assert.Equal("Saved. Before: Repeats once, 15 minutes after the reminder.", description);
+        Assert.Equal("Saved. Before: Repeats once if you take no action, 15 minutes after the reminder.", description);
     }
 
     [Theory]

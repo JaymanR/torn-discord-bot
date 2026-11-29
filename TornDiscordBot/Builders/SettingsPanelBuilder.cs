@@ -64,8 +64,8 @@ public static class SettingsPanelBuilder
         return snooze.Repeats switch
         {
             0 => "Off. Each reminder is sent once.",
-            1 => $"If user takes no action. Repeats once, {interval} after the reminder.",
-            _ => $"Repeats {snooze.Repeats} times if user does not take action, {interval} apart."
+            1 => $"Repeats once if you take no action, {interval} after the reminder.",
+            _ => $"Repeats {snooze.Repeats} times if you take no action, {interval} apart."
         };
     }
 }
