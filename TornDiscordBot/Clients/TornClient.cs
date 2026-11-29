@@ -81,13 +81,16 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
                 Booster: TimeSpan.FromSeconds(booster.GetInt32()))
             : null;
 
-    /// <summary>Reads the bars, or returns <see langword="null"/> if the energy bar is missing.</summary>
+    /// <summary>Reads the bars, or returns <see langword="null"/> if any of the energy or nerve data is missing.</summary>
     private static Bars? ReadBars(JsonElement bars) =>
         bars.TryGetProperty("energy", out var energy) &&
-        energy.TryGetProperty("current", out var current) &&
-        energy.TryGetProperty("full_time", out var fullTime)
+        energy.TryGetProperty("current", out var currentEnergy) &&
+        energy.TryGetProperty("full_time", out var energyFullTime) &&
+        bars.TryGetProperty("nerve", out var nerve) &&
+        nerve.TryGetProperty("full_time", out var nerveFullTime)
             ? new Bars(
-                CurrentEnergy: current.GetInt32(),
-                EnergyFullIn: TimeSpan.FromSeconds(fullTime.GetInt32()))
+                CurrentEnergy: currentEnergy.GetInt32(),
+                EnergyFullIn: TimeSpan.FromSeconds(energyFullTime.GetInt32()),
+                NerveFullIn: TimeSpan.FromSeconds(nerveFullTime.GetInt32()))
             : null;
 }

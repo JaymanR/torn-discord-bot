@@ -49,7 +49,9 @@ public class ReminderMenuSelectionHandler(
         if (!await messages.TrySendDirectMessageAsync(Context.User.Id, ReminderMenuBuilder.ConfirmationMessage))
             warnings.Add(ReminderMenuBuilder.BlockedMessagesWarning);
 
-        if (selectedReminderTypes.Contains(ReminderType.EnergyFull) && await IsMissingBarsAccessAsync())
+        var needsBars = selectedReminderTypes.Any(type => type is ReminderType.EnergyFull or ReminderType.NerveFull);
+
+        if (needsBars && await IsMissingBarsAccessAsync())
             warnings.Add(ReminderMenuBuilder.MissingBarsAccessWarning);
 
         if (warnings.Count > 0)

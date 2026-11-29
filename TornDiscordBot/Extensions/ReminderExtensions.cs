@@ -24,7 +24,7 @@ public static class ReminderExtensions
     {
         /// <summary>
         /// Creates a reminder that has just been turned on. It sends nothing until it has seen time left to wait, so
-        /// turning it on when the cooldown is already over, or energy already full, doesn't trigger messages.
+        /// turning it on when the cooldown is already over, or the bar already full, doesn't trigger messages.
         /// </summary>
         /// <param name="discordUserId">The Discord user being reminded.</param>
         /// <param name="type">The kind of reminder.</param>
@@ -36,7 +36,7 @@ public static class ReminderExtensions
     extension(Reminder reminder)
     {
         /// <summary>Applies the latest time left and sets the next check time.</summary>
-        /// <param name="remaining">The time left on the cooldown, or until energy is full.</param>
+        /// <param name="remaining">The time left on the cooldown, or until the bar is full.</param>
         /// <param name="now">The current time.</param>
         public void Update(TimeSpan remaining, DateTimeOffset now)
         {
@@ -47,7 +47,7 @@ public static class ReminderExtensions
         }
 
         /// <summary>Checks whether a message should be sent now. None is due while there is time left.</summary>
-        /// <param name="remaining">The time left on the cooldown, or until energy is full.</param>
+        /// <param name="remaining">The time left on the cooldown, or until the bar is full.</param>
         /// <param name="now">The current time.</param>
         /// <returns><see langword="true"/> if a message should be sent now.</returns>
         public bool IsMessageDue(TimeSpan remaining, DateTimeOffset now) =>
@@ -109,7 +109,7 @@ public static class ReminderExtensions
 
         /// <summary>
         /// A routine check, or the next message's due time if that comes sooner. Routine checks continue between
-        /// messages to notice when the user starts a new cooldown or spends energy.
+        /// messages to notice when the user starts a new cooldown or spends energy or nerve.
         /// </summary>
         private DateTimeOffset CalculateNextCheckTime(DateTimeOffset now)
         {

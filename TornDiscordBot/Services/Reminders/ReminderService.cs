@@ -28,6 +28,9 @@ public sealed class ReminderService(
     private const string EnergyFullMessage =
         "Your energy is full. Go to https://www.torn.com/gym.php to use it.";
 
+    private const string NerveFullMessage =
+        "Your nerve is full. Go to https://www.torn.com/page.php?sid=crimes to use it.";
+
     /// <inheritdoc />
     public async Task ProcessDueAsync()
     {
@@ -73,11 +76,12 @@ public sealed class ReminderService(
             countdowns[ReminderType.BoosterCooldown] = new ReminderCountdown(result.KeyStatus, result.Cooldowns?.Booster);
         }
 
-        if (dueReminders.Any(r => r.Type == ReminderType.EnergyFull))
+        if (dueReminders.Any(r => r.Type is ReminderType.EnergyFull or ReminderType.NerveFull))
         {
             var result = await torn.GetBarsAsync(apiKey);
             countdowns[ReminderType.EnergyFull] = new ReminderCountdown(result.KeyStatus, result.Bars?.EnergyFullIn,
                 IsStackingEnergy: result.Bars is { CurrentEnergy: > StackingThreshold });
+            countdowns[ReminderType.NerveFull] = new ReminderCountdown(result.KeyStatus, result.Bars?.NerveFullIn);
         }
 
         return countdowns;
@@ -121,6 +125,7 @@ public sealed class ReminderService(
         ReminderType.DrugCooldown => DrugCooldownMessage,
         ReminderType.BoosterCooldown => BoosterCooldownMessage,
         ReminderType.EnergyFull => EnergyFullMessage,
+        ReminderType.NerveFull => NerveFullMessage,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
     };
 }

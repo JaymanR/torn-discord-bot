@@ -79,7 +79,7 @@ public class TornClientTests
     {
         var handler = new FakeHandler("""
             {"bars":{"energy":{"current":100,"maximum":150,"increment":5,"interval":600,"tick_time":320,"full_time":5720},
-                     "nerve":{"current":120,"maximum":120,"increment":1,"interval":300,"tick_time":20,"full_time":0}}}
+                     "nerve":{"current":110,"maximum":120,"increment":1,"interval":300,"tick_time":20,"full_time":2720}}}
             """);
 
         var result = await CreateClient(handler).GetBarsAsync(Key);
@@ -87,7 +87,11 @@ public class TornClientTests
         Assert.Equal("https://api.torn.com/v2/user/bars", handler.Request?.RequestUri?.ToString());
         Assert.Equal(Key, handler.Request?.Headers.Authorization?.Parameter);
         Assert.Equal(KeyValidationResult.Valid, result.KeyStatus);
-        Assert.Equal(new Bars(CurrentEnergy: 100, EnergyFullIn: TimeSpan.FromSeconds(5720)), result.Bars);
+        var expected = new Bars(
+            CurrentEnergy: 100,
+            EnergyFullIn: TimeSpan.FromSeconds(5720),
+            NerveFullIn: TimeSpan.FromSeconds(2720));
+        Assert.Equal(expected, result.Bars);
     }
 
     [Theory]
@@ -97,6 +101,8 @@ public class TornClientTests
     [InlineData("""{"bars":{}}""", KeyValidationResult.Unavailable)]
     [InlineData("""{"bars":{"energy":{"current":100}}}""", KeyValidationResult.Unavailable)]
     [InlineData("""{"bars":{"energy":{"full_time":0}}}""", KeyValidationResult.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"current":100,"full_time":0}}}""", KeyValidationResult.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"current":100,"full_time":0},"nerve":{}}}""", KeyValidationResult.Unavailable)]
     public async Task GetBarsAsync_ReturnsNoBars_WhenTornDoesNotSendThem(string body, KeyValidationResult expected)
     {
         var result = await CreateClient(new FakeHandler(body)).GetBarsAsync(Key);
