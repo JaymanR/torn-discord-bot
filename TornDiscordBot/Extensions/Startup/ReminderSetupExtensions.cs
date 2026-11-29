@@ -6,6 +6,7 @@ using NetCord.Hosting.Services.ComponentInteractions;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Commands.ApiKey;
 using TornDiscordBot.Commands.Reminders;
+using TornDiscordBot.Commands.Settings;
 using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces.ApiKey;
 using TornDiscordBot.Interfaces.Reminders;
@@ -33,12 +34,15 @@ public static class ReminderSetupExtensions
 
     extension(IHost host)
     {
-        /// <summary>Adds the reminder slash command, form handler and key check button.</summary>
+        /// <summary>Adds the reminder and settings slash commands, with their forms and buttons.</summary>
         public void MapReminderModules()
         {
             host.AddApplicationCommandModule<ReminderCommands>();
             host.AddComponentInteractionModule<ModalInteractionContext, ReminderFormSubmissionModal>();
             host.AddComponentInteractionModule<ButtonInteractionContext, CheckKeyButtonHandler>();
+            host.AddApplicationCommandModule<SettingsCommands>();
+            host.AddComponentInteractionModule<ButtonInteractionContext, ChangeSnoozeButtonHandler>();
+            host.AddComponentInteractionModule<ModalInteractionContext, SnoozeFormSubmissionModal>();
         }
     }
 }

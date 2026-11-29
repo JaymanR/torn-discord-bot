@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Models.Reminders;
 using TornDiscordBot.Security;
 
 namespace TornDiscordBot.Data;
@@ -77,6 +78,34 @@ public sealed class RegisteredUserRepository(IDbContextFactory<BotDbContext> dbF
         await db.RegisteredUsers
             .Where(u => u.DiscordUserId == discordUserId && u.RejectedKeyWarningSent != sent)
             .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.RejectedKeyWarningSent, sent));
+    }
+
+    /// <inheritdoc />
+    public async Task<SnoozeSettings> GetSnoozeSettingsAsync(ulong discordUserId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        var user = await db.RegisteredUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.DiscordUserId == discordUserId);
+
+        return user is null
+            ? SnoozeSettings.Default
+            : new SnoozeSettings(user.SnoozeRepeats, TimeSpan.FromMinutes(user.SnoozeIntervalMinutes));
+    }
+
+    /// <inheritdoc />
+    public async Task SaveSnoozeSettingsAsync(ulong discordUserId, SnoozeSettings snooze)
+    {
+        var intervalMinutes = (int)snooze.Interval.TotalMinutes;
+
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        await db.RegisteredUsers
+            .Where(u => u.DiscordUserId == discordUserId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(u => u.SnoozeRepeats, snooze.Repeats)
+                .SetProperty(u => u.SnoozeIntervalMinutes, intervalMinutes));
     }
 
     /// <inheritdoc />

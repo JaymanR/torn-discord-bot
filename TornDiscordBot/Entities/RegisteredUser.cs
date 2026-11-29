@@ -1,3 +1,5 @@
+using TornDiscordBot.Models.Reminders;
+
 namespace TornDiscordBot.Entities;
 
 /// <summary>A Discord user who has registered with the bot.</summary>
@@ -9,4 +11,10 @@ public class RegisteredUser
 
     /// <summary>Whether the user has been told that Torn rejects their key. Cleared once a key works again.</summary>
     public bool RejectedKeyWarningSent { get; set; }
+
+    /// <summary>How many times a reminder is sent again after the first message.</summary>
+    public int SnoozeRepeats { get; set; } = SnoozeSettings.Default.Repeats;
+
+    /// <summary>The minutes between one reminder message and the next.</summary>
+    public int SnoozeIntervalMinutes { get; set; } = (int)SnoozeSettings.Default.Interval.TotalMinutes;
 }

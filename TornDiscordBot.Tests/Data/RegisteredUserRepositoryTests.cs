@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TornDiscordBot.Data;
+using TornDiscordBot.Models.Reminders;
 using TornDiscordBot.Security;
 
 namespace TornDiscordBot.Tests.Data;
@@ -126,6 +127,49 @@ public sealed class RegisteredUserRepositoryTests : IAsyncLifetime
         await _repository.SaveTornApiKeyAsync(User, OtherKey);
 
         Assert.False(await _repository.IsRejectedKeyWarningSentAsync(User));
+    }
+
+    [Fact]
+    public async Task GetSnoozeSettingsAsync_ReturnsTheDefault_UntilAChoiceIsSaved()
+    {
+        Assert.Equal(SnoozeSettings.Default, await _repository.GetSnoozeSettingsAsync(User));
+
+        await _repository.SaveTornApiKeyAsync(User, Key);
+
+        Assert.Equal(SnoozeSettings.Default, await _repository.GetSnoozeSettingsAsync(User));
+    }
+
+    [Fact]
+    public async Task SaveSnoozeSettingsAsync_StoresTheChoiceForThatUserOnly()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        await _repository.SaveTornApiKeyAsync(OtherUser, OtherKey);
+        var choice = new SnoozeSettings(3, TimeSpan.FromHours(2));
+
+        await _repository.SaveSnoozeSettingsAsync(User, choice);
+
+        Assert.Equal(choice, await _repository.GetSnoozeSettingsAsync(User));
+        Assert.Equal(SnoozeSettings.Default, await _repository.GetSnoozeSettingsAsync(OtherUser));
+    }
+
+    [Fact]
+    public async Task SaveSnoozeSettingsAsync_DoesNotRegisterAUser()
+    {
+        await _repository.SaveSnoozeSettingsAsync(User, new SnoozeSettings(0, TimeSpan.FromMinutes(5)));
+
+        Assert.False(await _repository.IsRegisteredAsync(User));
+    }
+
+    [Fact]
+    public async Task SaveApiKeyAsync_KeepsSnoozeSettings()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        var choice = new SnoozeSettings(0, TimeSpan.FromMinutes(30));
+        await _repository.SaveSnoozeSettingsAsync(User, choice);
+
+        await _repository.SaveTornApiKeyAsync(User, OtherKey);
+
+        Assert.Equal(choice, await _repository.GetSnoozeSettingsAsync(User));
     }
 
     [Fact]

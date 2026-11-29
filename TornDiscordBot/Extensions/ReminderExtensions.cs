@@ -1,5 +1,6 @@
 using TornDiscordBot.Entities;
 using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Extensions;
 
@@ -17,8 +18,8 @@ public static class ReminderExtensions
     /// <summary>How long to wait before trying to message a user who couldn't be messaged.</summary>
     public static readonly TimeSpan BlockedMessageInterval = TimeSpan.FromHours(1);
 
-    /// <summary>The wait before each message, counted from the previous one. The first has no wait.</summary>
-    private static readonly TimeSpan[] Delays = [TimeSpan.Zero, TimeSpan.FromMinutes(15), TimeSpan.FromHours(8)];
+    /// <summary>The count of sent reminder that has nothing more to send.</summary>
+    private const int NothingLeftToSend = int.MaxValue;
 
     extension(Reminder)
     {
@@ -29,7 +30,7 @@ public static class ReminderExtensions
         /// <param name="discordUserId">The Discord user being reminded.</param>
         /// <param name="type">The kind of reminder.</param>
         public static Reminder Create(ulong discordUserId, ReminderType type) =>
-            new() { DiscordUserId = discordUserId, Type = type, SentCount = Delays.Length };
+            new() { DiscordUserId = discordUserId, Type = type, SentCount = NothingLeftToSend };
     }
 
     /// <param name="reminder">The reminder being read or changed.</param>
@@ -38,20 +39,22 @@ public static class ReminderExtensions
         /// <summary>Applies the latest time left and sets the next check time.</summary>
         /// <param name="remaining">The time left on the cooldown, or until the bar is full.</param>
         /// <param name="now">The current time.</param>
-        public void Update(TimeSpan remaining, DateTimeOffset now)
+        /// <param name="snooze">How the user's reminders repeat.</param>
+        public void Update(TimeSpan remaining, DateTimeOffset now, SnoozeSettings snooze)
         {
             if (remaining > TimeSpan.Zero)
                 reminder.Reset(waitEndsAt: now + remaining);
             else
-                reminder.NextCheckAt = reminder.CalculateNextCheckTime(now);
+                reminder.NextCheckAt = reminder.CalculateNextCheckTime(now, snooze);
         }
 
         /// <summary>Checks whether a message should be sent now. None is due while there is time left.</summary>
         /// <param name="remaining">The time left on the cooldown, or until the bar is full.</param>
         /// <param name="now">The current time.</param>
+        /// <param name="snooze">How the user's reminders repeat.</param>
         /// <returns><see langword="true"/> if a message should be sent now.</returns>
-        public bool IsMessageDue(TimeSpan remaining, DateTimeOffset now) =>
-            remaining <= TimeSpan.Zero && reminder.DueAt() <= now;
+        public bool IsMessageDue(TimeSpan remaining, DateTimeOffset now, SnoozeSettings snooze) =>
+            remaining <= TimeSpan.Zero && reminder.DueAt(snooze) <= now;
 
         /// <summary>Records that a message was sent.</summary>
         /// <param name="now">The time the message was sent.</param>
@@ -59,6 +62,17 @@ public static class ReminderExtensions
         {
             reminder.SentCount++;
             reminder.LastSentAt = now;
+        }
+
+        /// <summary>
+        /// Once every message has been sent, records that there's nothing more to send, so choosing more repeats
+        /// later doesn't add any to a wait that has finished.
+        /// </summary>
+        /// <param name="snooze">How the user's reminders repeat.</param>
+        public void CloseIfAllSent(SnoozeSettings snooze)
+        {
+            if (reminder.SentCount >= snooze.MessageCount)
+                reminder.SentCount = NothingLeftToSend;
         }
 
         /// <summary>Resets the sent count and last sent time, so the next message is the first one.</summary>
@@ -97,13 +111,14 @@ public static class ReminderExtensions
 
         /// <summary>
         /// When the next message is due, ignoring any time left, or <see langword="null"/> if all have been sent.
+        /// The first is due at once, and each repeat follows the message before it.
         /// </summary>
-        private DateTimeOffset? DueAt()
+        private DateTimeOffset? DueAt(SnoozeSettings snooze)
         {
-            if (reminder.SentCount >= Delays.Length) return null;
+            if (reminder.SentCount >= snooze.MessageCount) return null;
 
             return reminder.LastSentAt is { } lastSentAt
-                ? lastSentAt + Delays[reminder.SentCount]
+                ? lastSentAt + snooze.Interval
                 : DateTimeOffset.MinValue;
         }
 
@@ -111,11 +126,11 @@ public static class ReminderExtensions
         /// A routine check, or the next message's due time if that comes sooner. Routine checks continue between
         /// messages to notice when the user starts a new cooldown or spends energy or nerve.
         /// </summary>
-        private DateTimeOffset CalculateNextCheckTime(DateTimeOffset now)
+        private DateTimeOffset CalculateNextCheckTime(DateTimeOffset now, SnoozeSettings snooze)
         {
             var routine = now + CheckInterval;
 
-            return reminder.DueAt() is { } due && due > now && due < routine ? due : routine;
+            return reminder.DueAt(snooze) is { } due && due > now && due < routine ? due : routine;
         }
     }
 }

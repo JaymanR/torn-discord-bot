@@ -7,6 +7,7 @@ using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
 using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.Reminders;
 using TornDiscordBot.Models.Torn;
 using TornDiscordBot.Security;
 using TornDiscordBot.Services.ApiKey;
@@ -67,13 +68,13 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SendsWhenCooldownEnds_ThenAfter15Minutes_ThenAfter8Hours_ThenStops()
+    public async Task SendsWhenCooldownEnds_ThenRepeatsOnceAfter15Minutes_ByDefault()
     {
         _torn.DrugCooldownEndsAt = Start + Hours(1);
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(1, 15)], _sender.SentAfter);
         const string expected = "Your drug cooldown is over.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
@@ -81,9 +82,97 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     [Fact]
     public async Task SendsNothing_WhenNoCooldownHasBeenSeen()
     {
+        await SnoozeAsync(repeats: 5, minutes: 5);
+
         await RunUntilAsync(Hours(24));
 
         Assert.Empty(_sender.Messages);
+    }
+
+    [Theory]
+    [InlineData(0, 15, new[] { 60 })]
+    [InlineData(1, 120, new[] { 60, 180 })]
+    [InlineData(3, 30, new[] { 60, 90, 120, 150 })]
+    [InlineData(5, 5, new[] { 60, 65, 70, 75, 80, 85 })]
+    public async Task RepeatsAsTheUserChose(int repeats, int minutes, int[] expectedMinutes)
+    {
+        await SnoozeAsync(repeats, minutes);
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal(expectedMinutes.Select(minute => TimeSpan.FromMinutes(minute)), _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task EachUser_HasTheirOwnSnooze()
+    {
+        const ulong otherUserId = 43;
+        await _users.SaveTornApiKeyAsync(otherUserId, Key);
+        await _reminders.SetEnabledTypesAsync(otherUserId, [ReminderType.DrugCooldown]);
+        await _users.SaveSnoozeSettingsAsync(otherUserId, new SnoozeSettings(0, TimeSpan.FromMinutes(15)));
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal(2, _sender.Messages.Count(message => message.UserId == UserId));
+        Assert.Single(_sender.Messages, message => message.UserId == otherUserId);
+    }
+
+    [Fact]
+    public async Task ChoosingFewerRepeats_StopsTheRest_EvenIfMoreAreChosenAgain()
+    {
+        await SnoozeAsync(repeats: 5, minutes: 30);
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 35));
+
+        await SnoozeAsync(repeats: 0, minutes: 30);
+        await RunUntilAsync(Hours(3));
+        await SnoozeAsync(repeats: 5, minutes: 30);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 30)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task ChoosingMoreRepeats_WhileRepeating_AddsThem()
+    {
+        await SnoozeAsync(repeats: 1, minutes: 60);
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 30));
+
+        await SnoozeAsync(repeats: 2, minutes: 60);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(2), Hours(3)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task ChoosingMoreRepeats_AfterTheLastMessage_AppliesOnlyToTheNextWait()
+    {
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+        await RunUntilAsync(Hours(3));
+
+        await SnoozeAsync(repeats: 2, minutes: 15);
+        await RunUntilAsync(Hours(5));
+        _torn.DrugCooldownEndsAt = Start + Hours(6);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 15), Hours(6), Hours(6, 15), Hours(6, 30)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task NewTimeBetweenRepeats_AppliesToTheRepeatThatIsWaiting()
+    {
+        await SnoozeAsync(repeats: 1, minutes: 120);
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 30));
+
+        await SnoozeAsync(repeats: 1, minutes: 15);
+        await RunUntilAsync(Hours(24));
+
+        // The repeat is already overdue, so it goes at the next routine check.
+        Assert.Equal([Hours(1), Hours(1, 35)], _sender.SentAfter);
     }
 
     [Fact]
@@ -119,7 +208,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown]);
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(1, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -131,7 +220,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.DrugCooldownEndsAt = Start + Hours(7); // the user takes another drug after the first message
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(7), Hours(7, 15), Hours(15, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(7), Hours(7, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -154,7 +243,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _sender.FailFor = null;
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1, 3), Hours(1, 18), Hours(9, 18)], _sender.SentAfter);
+        Assert.Equal([Hours(1, 3), Hours(1, 18)], _sender.SentAfter);
     }
 
     [Fact]
@@ -185,7 +274,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task BlockedMessage_IsSentAfterUnblocking_WithTheFollowUps()
+    public async Task BlockedMessage_IsSentAfterUnblocking_WithItsRepeats()
     {
         _sender.BlockedBy = UserId;
         _torn.DrugCooldownEndsAt = Start + Hours(1);
@@ -194,7 +283,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _sender.BlockedBy = null;
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(2), Hours(2, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -209,7 +298,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.Failure = null;
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(2, 5), Hours(10, 5)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(2, 5)], _sender.SentAfter);
     }
 
     [Theory]
@@ -325,7 +414,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(2), Hours(2, 15)], _sender.SentAfter);
         const string expected = "Your booster cooldown is over.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
@@ -339,8 +428,8 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], SentAfter("drug"));
-        Assert.Equal([Hours(3), Hours(3, 15), Hours(11, 15)], SentAfter("booster"));
+        Assert.Equal([Hours(1), Hours(1, 15)], SentAfter("drug"));
+        Assert.Equal([Hours(3), Hours(3, 15)], SentAfter("booster"));
     }
 
     [Fact]
@@ -374,7 +463,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(2), Hours(2, 15)], _sender.SentAfter);
         const string expected = "Your energy is full.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
@@ -402,11 +491,11 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.EnergyFullAt = Start + Hours(7);
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(7), Hours(7, 15), Hours(15, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(7), Hours(7, 15)], _sender.SentAfter);
     }
 
     [Theory]
-    [InlineData(150, 3)]
+    [InlineData(150, 2)]
     [InlineData(151, 0)]
     public async Task EnergyCountsAsStacked_OnlyAbove150(int energy, int expectedMessages)
     {
@@ -432,7 +521,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.Energy = 150;
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(2, 5), Hours(2, 20), Hours(10, 20)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(2, 5), Hours(2, 20)], _sender.SentAfter);
     }
 
     [Fact]
@@ -445,7 +534,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.Energy = 150;
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(5, 5), Hours(5, 20), Hours(13, 20)], _sender.SentAfter);
+        Assert.Equal([Hours(5, 5), Hours(5, 20)], _sender.SentAfter);
     }
 
     [Fact]
@@ -459,7 +548,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.EnergyFullAt = Start + Hours(10);
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(10), Hours(10, 15), Hours(18, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(10), Hours(10, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -471,7 +560,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(1, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -502,7 +591,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(2), Hours(2, 15)], _sender.SentAfter);
         const string expected = "Your nerve is full.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
         Assert.All(_sender.Links, links => Assert.Equal(["Crimes", "Jail"], links.Select(link => link.Label)));
@@ -518,7 +607,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         _torn.NerveFullAt = Start + Hours(7);
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(7), Hours(7, 15), Hours(15, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(7), Hours(7, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -530,8 +619,8 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], SentAfter("energy"));
-        Assert.Equal([Hours(3), Hours(3, 15), Hours(11, 15)], SentAfter("nerve"));
+        Assert.Equal([Hours(1), Hours(1, 15)], SentAfter("energy"));
+        Assert.Equal([Hours(3), Hours(3, 15)], SentAfter("nerve"));
     }
 
     [Fact]
@@ -556,7 +645,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(1, 15)], _sender.SentAfter);
         Assert.All(_sender.Messages, message => Assert.Contains("nerve", message.Message));
     }
 
@@ -569,7 +658,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.Equal([Hours(1), Hours(1, 15)], _sender.SentAfter);
         Assert.Equal(49, _torn.BarsRequests); // every 30 minutes, from 0 to 24 hours
     }
 
@@ -588,6 +677,10 @@ public sealed class ReminderServiceTests : IAsyncLifetime
             .Select(sent => sent.Second);
 
     private static TimeSpan Hours(int hours, int minutes = 0) => new(hours, minutes, 0);
+
+    /// <summary>Sets how the user's reminders repeat.</summary>
+    private Task SnoozeAsync(int repeats, int minutes) =>
+        _users.SaveSnoozeSettingsAsync(UserId, new SnoozeSettings(repeats, TimeSpan.FromMinutes(minutes)));
 
     /// <summary>Runs the service once a minute, as the background service does, up to and including the given time.</summary>
     private async Task RunUntilAsync(TimeSpan sinceStart)
