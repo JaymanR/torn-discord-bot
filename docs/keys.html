@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your API key - Torn Discord Bot</title>
+  <meta name="description" content="Check, replace or delete your Torn API key: /verify-key, the rejected-key warning and its buttons, and /forget.">
+  <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/bot.svg" alt="" width="28" height="28">Torn Discord Bot</a>
+      <nav aria-label="Main">
+        <a href="setup.html">Set up</a>
+        <a href="reminders.html">Reminders</a>
+        <a href="keys.html" aria-current="page">Your API key</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap read">
+      <div class="page-head">
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 3 of 3</p>
+        <h1>Keep your key healthy</h1>
+        <p class="lead">What to do if Torn stops accepting your key, and how to check, replace or delete it.</p>
+        <div class="toc">
+          <strong>On this page</strong>
+          <ol>
+            <li><a href="#warning">The "Torn rejected your API key" message</a></li>
+            <li><a href="#verify">Check your key with <code>/verify-key</code></a></li>
+            <li><a href="#replace">Replace your key</a></li>
+            <li><a href="#forget">Delete everything with <code>/forget</code></a></li>
+          </ol>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li id="warning">
+          <h2>The "Torn rejected your API key" message</h2>
+          <p>If you pause or delete your key on Torn, the bot can't read your timers any more. Rather than failing silently, it sends you <strong>one</strong> direct message:</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Direct message: 'Torn rejected your API key, so your reminders have stopped. If you paused it, unpause it and run /verify-key. If you deleted it, create a new one and run /register.' with buttons Check my key, Create a new key and API settings.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 2:15 PM</span></div>
+                  <div class="text">Torn rejected your API key, so your reminders have stopped. If you paused it, unpause it and run <code>/verify-key</code>. If you deleted it, create a new one and run <code>/register</code>.</div>
+                  <div class="dc-btns"><span class="dc-btn primary">Check my key</span><span class="dc-btn link">Create a new key</span><span class="dc-btn link">API settings</span></div>
+                </div></div>
+              </div>
+            </div>
+            <figcaption>The three buttons cover every fix: check again, make a new key, or open your API settings on Torn.</figcaption>
+          </figure>
+
+          <p>Pick the button that fits:</p>
+          <ul>
+            <li><strong>You paused the key:</strong> press <strong>API settings</strong>, unpause it, then press <strong>Check my key</strong>.</li>
+            <li><strong>You deleted the key:</strong> press <strong>Create a new key</strong>, then run <a href="setup.html#register"><code>/register</code></a> with it.</li>
+          </ul>
+          <p>You won't get this message again until your key has worked again or you've registered a new one, so there's no spam while you sort it out.</p>
+        </li>
+
+        <li id="verify">
+          <h2>Check your key with <code>/verify-key</code></h2>
+          <p>Run <code>/verify-key</code>, or press <strong>Check my key</strong> on the warning. The bot asks Torn about your saved key and replies privately. If the key works, your reminders are checked straight away instead of waiting for the next automatic check.</p>
+
+          <div class="shots">
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Private reply: 'Your key works. Reminders will now resume.'">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/verify-key</span></div>
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">2:20 PM</span></div>
+                    <div class="text">Your key works. Reminders will now resume.</div>
+                    <div class="only">Only you can see this</div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption>The key is fine and reminders are back on.</figcaption>
+            </figure>
+
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Private reply: 'Torn still rejects your key. Unpause it, or create a new one and run /register.'">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/verify-key</span></div>
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">2:18 PM</span></div>
+                    <div class="text">Torn still rejects your key. <a href="#verify" tabindex="-1">Unpause it</a>, or <a href="#verify" tabindex="-1">create a new one</a> and run <code>/register</code>.</div>
+                    <div class="only">Only you can see this</div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption>Still paused or deleted. The links take you to the fix.</figcaption>
+            </figure>
+          </div>
+
+          <h3>Every possible answer</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>The bot says</th><th>What to do</th></tr></thead>
+              <tbody>
+                <tr><td>Your key works. Reminders will now resume.</td><td>Nothing. You're back on.</td></tr>
+                <tr><td>Your key works.</td><td>Nothing. You see this when no warning was outstanding, or you have no reminders on yet.</td></tr>
+                <tr><td>Your key works, followed by "Your API key can't read your energy or nerve bars."</td><td>Only shown if you have energy or nerve reminders on. Create a Minimal Access key and run <code>/register</code> again.</td></tr>
+                <tr><td>Torn still rejects your key.</td><td>Unpause the key, or create a new one and run <code>/register</code>.</td></tr>
+                <tr><td>Your key doesn't have enough access.</td><td>Create a key for the bot, or use a Minimal Access key, then run <code>/register</code>.</td></tr>
+                <tr><td>I couldn't reach Torn to check your key.</td><td>Try again in a moment. This is Torn being unavailable, not a problem with your key.</td></tr>
+                <tr><td>Link your Torn API key with <code>/register</code> first.</td><td>You don't have a key saved. Run <a href="setup.html"><code>/register</code></a>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </li>
+
+        <li id="replace">
+          <h2>Replace your key</h2>
+          <p>To swap in a new key, just run <code>/register</code> again and paste the new one. It replaces the old key, and your reminder choices stay as they were.</p>
+        </li>
+
+        <li id="forget">
+          <h2>Delete everything with <code>/forget</code></h2>
+          <p>Run <code>/forget</code> to delete your stored API key and your reminder settings from the bot's database. It happens immediately, and you'll get a private confirmation:</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Private reply: 'Your API key has been deleted. You can also revoke it in your Torn API settings.'">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/forget</span></div>
+                <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 3:02 PM</span></div>
+                  <div class="text">Your API key has been deleted. You can also revoke it in your Torn API settings.</div>
+                  <div class="only">Only you can see this</div>
+                </div></div>
+              </div>
+            </div>
+          </figure>
+
+          <p>If you didn't have a key stored, it says <em>"You don't have a key stored."</em></p>
+          <div class="callout ok">
+            <p><strong>For extra peace of mind,</strong> also revoke the key on Torn. Then even a copy of it somewhere else, such as an old backup, can't be used.</p>
+          </div>
+          <p>You can come back any time: run <a href="setup.html"><code>/register</code></a> and <a href="reminders.html"><code>/reminders</code></a> again.</p>
+        </li>
+      </ol>
+
+      <div class="next">
+        <a href="reminders.html">&larr; Choose your reminders</a>
+        <a href="how-it-works.html"><strong>Next: how it works &rarr;</strong></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">Source on GitHub</a>
+      </div>
+      <p>An unofficial, community-made tool. It isn't affiliated with or endorsed by Torn or Discord. Screens on this site are illustrations of the bot's real messages.</p>
+    </div>
+  </footer>
+</body>
+</html>

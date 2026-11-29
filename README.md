@@ -4,6 +4,8 @@ A Discord bot for [Torn](https://www.torn.com), a text-based online role-playing
 message when in-game cooldown timers end, or when their energy or nerve is full. Link your Torn API key, pick
 your reminders, and the bot does the checking.
 
+**[Website and step-by-step tutorials](https://jaymanr.github.io/torn-discord-bot/)**
+
 ## Getting started
 
 1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Torn%20Discord%20Bot&user=bars,cooldowns),

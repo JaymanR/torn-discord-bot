@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works - Torn Discord Bot</title>
+  <meta name="description" content="How often the bot checks Torn, what happens when something goes wrong, how your API key is protected, and how to run your own copy.">
+  <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/bot.svg" alt="" width="28" height="28">Torn Discord Bot</a>
+      <nav aria-label="Main">
+        <a href="setup.html">Set up</a>
+        <a href="reminders.html">Reminders</a>
+        <a href="keys.html">Your API key</a>
+        <a href="how-it-works.html" aria-current="page">How it works</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap read">
+      <div class="page-head">
+        <p class="crumbs"><a href="index.html">Home</a> / Reference</p>
+        <h1>How it works</h1>
+        <p class="lead">The details behind the reminders: timing, retries, key security, and running your own copy.</p>
+        <div class="toc">
+          <strong>On this page</strong>
+          <ol>
+            <li><a href="#timing">Timing</a></li>
+            <li><a href="#retries">When something goes wrong</a></li>
+            <li><a href="#security">How your key is protected</a></li>
+            <li><a href="#troubleshooting">Troubleshooting: "why no message?"</a></li>
+            <li><a href="#self-host">Run your own copy</a></li>
+          </ol>
+        </div>
+      </div>
+
+      <h2 id="timing" style="margin-top:2rem">Timing</h2>
+      <p>The bot checks for due reminders <strong>once a minute</strong>. What "due" means depends on what it last saw:</p>
+      <ul>
+        <li>While there's time left on a cooldown, or until a bar is full, that reminder isn't due again until the time is expected to run out. That keeps the number of requests to Torn small.</li>
+        <li>If something refills your energy or nerve early, the reminder still waits for the original time.</li>
+        <li>Otherwise a reminder is checked every <strong>5 minutes</strong>. So a new cooldown, or newly spent energy or nerve, can take up to that long to be noticed.</li>
+      </ul>
+
+      <h2 id="retries">When something goes wrong</h2>
+      <p>The bot never gives up on you. It tries again later, and how long it waits depends on the problem:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Problem</th><th>Next try</th></tr></thead>
+          <tbody>
+            <tr><td>Torn can't be reached or returns an error</td><td>5 minutes</td></tr>
+            <tr><td>Torn rejects your key, or the key lacks access</td><td>30 minutes</td></tr>
+            <tr><td>The bot can't send you a direct message</td><td>1 hour</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>If Torn says your key is invalid or paused, you also get one direct message with buttons to fix it. See <a href="keys.html#warning">The "Torn rejected your API key" message</a>.</p>
+
+      <h2 id="security">How your key is protected</h2>
+      <div class="grid cols-2" style="margin:1rem 0">
+        <div class="card"><h3>Checked first</h3><p>The key is validated with Torn before it's saved, so a typo never gets stored.</p></div>
+        <div class="card"><h3>Encrypted at rest</h3><p>It's encrypted with AES-256-GCM before it's stored, and tied to your Discord account.</p></div>
+        <div class="card"><h3>Kept out of logs</h3><p>It's sent to Torn in a request header, so it isn't part of a web address, and it isn't written to the logs.</p></div>
+        <div class="card"><h3>Yours to remove</h3><p><code>/forget</code> deletes it from the bot's database. You can also revoke it in your Torn API settings.</p></div>
+      </div>
+      <p>The bot asks only for your <strong>cooldowns</strong> and <strong>bars</strong>, and a Minimal Access key is enough. The bot's replies to its commands are visible only to you. Read the full <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>.</p>
+
+      <h2 id="troubleshooting">Troubleshooting: "why no message?"</h2>
+      <p>Work down this list:</p>
+      <ol>
+        <li><strong>Are you registered?</strong> Run <code>/verify-key</code>. If it says to register first, run <a href="setup.html"><code>/register</code></a>.</li>
+        <li><strong>Is the reminder on?</strong> Run <a href="reminders.html"><code>/reminders</code></a>. Reminders are off until you tick them.</li>
+        <li><strong>Is there something to wait for?</strong> The bot starts counting once it has seen a running cooldown or a bar below full. Turn a reminder on while your energy is already full and you get nothing until you spend some.</li>
+        <li><strong>Are you stacking energy?</strong> Above 150 energy, energy messages pause by design.</li>
+        <li><strong>Can the bot message you?</strong> Allow direct messages from server members in the server's privacy settings. The bot retries every hour. See <a href="setup.html#dms">Allow direct messages</a>.</li>
+        <li><strong>Is your key still good?</strong> If you paused it on Torn, unpause it and run <code>/verify-key</code>.</li>
+        <li><strong>Did you act already?</strong> If you started a new cooldown or spent from the bar, the bot noticed (within about 5 minutes) and began a fresh cycle.</li>
+      </ol>
+
+      <h2 id="self-host">Run your own copy</h2>
+      <p>The bot is open source. It's written in C# on .NET 10 using <a href="https://netcord.dev">NetCord</a> for Discord, with SQLite for storage. It needs two secrets:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Secret</th><th>Configuration key</th><th>Secret file</th></tr></thead>
+          <tbody>
+            <tr><td>Discord bot token</td><td><code>Discord:Token</code></td><td><code>/run/secrets/discord_token</code></td></tr>
+            <tr><td>32-byte master key, base64</td><td><code>Security:MasterKey</code></td><td><code>/run/secrets/master_key</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Generate the master key with <code>openssl rand -base64 32</code> and keep it safe. Saved API keys can't be read without it.</p>
+      <p>The database is <code>torndiscordbot.db</code> in the working directory unless <code>Database:Path</code> says otherwise. It's created and updated when the bot starts.</p>
+      <p>See the <a href="https://github.com/JaymanR/torn-discord-bot#running-your-own-copy">README</a> for the setup, and <a href="https://github.com/JaymanR/torn-discord-bot/blob/main/deploy/README.md">deploy/README.md</a> for a worked example that runs the published container image.</p>
+
+      <div class="next">
+        <a href="keys.html">&larr; Your API key</a>
+        <a href="index.html"><strong>Back to home &rarr;</strong></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">Source on GitHub</a>
+      </div>
+      <p>An unofficial, community-made tool. It isn't affiliated with or endorsed by Torn or Discord. Screens on this site are illustrations of the bot's real messages.</p>
+    </div>
+  </footer>
+</body>
+</html>
