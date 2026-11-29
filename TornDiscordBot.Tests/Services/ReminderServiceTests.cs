@@ -272,6 +272,147 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EnergyReminder_FollowsTheSameSchedule()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.EnergyFullAt = Start + Hours(2);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        const string expected = "Your energy is full. Go to https://www.torn.com/gym.php to use it.";
+        Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
+    }
+
+    [Fact]
+    public async Task SpendingEnergyBeforeItIsFull_DelaysTheReminder()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.EnergyFullAt = Start + Hours(1);
+        await RunUntilAsync(Hours(0, 30));
+
+        _torn.EnergyFullAt = Start + Hours(3);
+        await RunUntilAsync(Hours(3));
+
+        Assert.Equal([Hours(3)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task SpendingEnergyAfterAMessage_RestartsReminders()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.EnergyFullAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 4));
+
+        _torn.EnergyFullAt = Start + Hours(7);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(7), Hours(7, 15), Hours(15, 15)], _sender.SentAfter);
+    }
+
+    [Theory]
+    [InlineData(150, 3)]
+    [InlineData(151, 0)]
+    public async Task EnergyCountsAsStacked_OnlyAbove150(int energy, int expectedMessages)
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.EnergyFullAt = Start + Hours(1);
+        await RunUntilAsync(Hours(0, 30));
+
+        _torn.Energy = energy;
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal(expectedMessages, _sender.Messages.Count);
+    }
+
+    [Fact]
+    public async Task StackedEnergy_PausesMessages_AndStartsThemAgainAt150()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.EnergyFullAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 4));
+
+        _torn.Energy = 250;
+        await RunUntilAsync(Hours(2));
+        _torn.Energy = 150;
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(2, 5), Hours(2, 20), Hours(10, 20)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task EnergyStackedFromTheStart_IsRemindedWhenItDropsTo150()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.Energy = 400;
+        await RunUntilAsync(Hours(5));
+
+        _torn.Energy = 150;
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(5, 5), Hours(5, 20), Hours(13, 20)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task SpendingStackedEnergy_RemindsAgainWhenFull()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        _torn.Energy = 400;
+        await RunUntilAsync(Hours(5));
+
+        _torn.Energy = 0;
+        _torn.EnergyFullAt = Start + Hours(10);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(10), Hours(10, 15), Hours(18, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task StackedEnergy_DoesNotAffectCooldownReminders()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown, ReminderType.EnergyFull]);
+        _torn.Energy = 400;
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task CooldownReminders_DoNotRequestBars()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+
+        await RunUntilAsync(Hours(1));
+
+        Assert.Equal(0, _torn.BarsRequests);
+    }
+
+    [Fact]
+    public async Task EnergyReminder_DoesNotRequestCooldowns()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+
+        await RunUntilAsync(Hours(1));
+
+        Assert.Equal(0, _torn.Requests);
+    }
+
+    [Fact]
+    public async Task KeyWithoutBarsAccess_StillSendsCooldownReminders()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown, ReminderType.EnergyFull]);
+        _torn.BarsFailure = KeyValidationResult.AccessLevelTooLow;
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.Equal(25, _torn.BarsRequests); // once an hour, from 0 to 24 hours
+    }
+
+    [Fact]
     public async Task DeletingUser_RemovesTheirReminder()
     {
         await _users.DeleteAsync(UserId);
@@ -302,13 +443,17 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    /// <summary>Reports cooldowns based on the test clock, or a chosen failure.</summary>
+    /// <summary>Reports cooldowns and bars based on the test clock, or chosen failures.</summary>
     private sealed class FakeTornClient(TestClock clock) : ITornClient
     {
         public DateTimeOffset DrugCooldownEndsAt { get; set; } = Start;
         public DateTimeOffset BoosterCooldownEndsAt { get; set; } = Start;
+        public DateTimeOffset EnergyFullAt { get; set; } = Start;
+        public int Energy { get; set; } = 150;
         public KeyValidationResult? Failure { get; set; }
+        public KeyValidationResult? BarsFailure { get; set; }
         public int Requests { get; private set; }
+        public int BarsRequests { get; private set; }
 
         public async Task<KeyValidationResult> ValidateKeyAsync(string apiKey) =>
             (await GetCooldownsAsync(apiKey)).KeyStatus;
@@ -322,6 +467,15 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
             var cooldowns = new Cooldowns(Remaining(DrugCooldownEndsAt), Remaining(BoosterCooldownEndsAt));
             return Task.FromResult(new CooldownsResult(KeyValidationResult.Valid, cooldowns));
+        }
+
+        public Task<BarsResult> GetBarsAsync(string apiKey)
+        {
+            BarsRequests++;
+
+            return Task.FromResult(BarsFailure is { } failure
+                ? new BarsResult(failure)
+                : new BarsResult(KeyValidationResult.Valid, new Bars(Energy, Remaining(EnergyFullAt))));
         }
 
         private TimeSpan Remaining(DateTimeOffset endsAt) =>

@@ -5,6 +5,7 @@ using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Commands;
 
@@ -45,7 +46,7 @@ public partial class TornApiKeySubmissionModal(IRegisteredUserRepository userRep
                     break;
                 case KeyValidationResult.AccessLevelTooLow:
                     reply = "That key doesn't have enough access to read cooldowns. " +
-                            "Create a custom key that includes the user cooldowns selection.";
+                            "Create a Minimal Access key and try again.";
                     break;
                 case KeyValidationResult.Unavailable:
                 default:

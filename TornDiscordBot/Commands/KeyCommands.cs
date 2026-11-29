@@ -12,7 +12,7 @@ public class KeyCommands(IRegisteredUserRepository userRepository) : Application
     public const string KeyInputId = "torn-api-key";
 
     /// <summary>Opens a private modal where the user enters their Torn API key.</summary>
-    [SlashCommand("register", "Link your Torn API key so the bot can check your cooldowns")]
+    [SlashCommand("register", "Link your Torn API key so the bot can check your cooldowns and energy")]
     public Task RegisterAsync()
     {
         var modal = new ModalProperties(RegisterModalId, "Link your Torn API key")
@@ -29,7 +29,7 @@ public class KeyCommands(IRegisteredUserRepository userRepository) : Application
                         Placeholder = "16 characters"
                     })
                 {
-                    Description = "Create a custom key at torn.com/preferences.php#tab=api with minimal access."
+                    Description = "Create a Minimal Access key at torn.com/preferences.php#tab=api"
                 }
             ]
         };

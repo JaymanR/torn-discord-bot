@@ -75,6 +75,37 @@ public class TornClientTests
         Assert.Null(result.Cooldowns);
     }
 
+    [Fact]
+    public async Task GetBarsAsync_ReadsCurrentEnergyAndSecondsUntilFull()
+    {
+        var handler = new FakeHandler("""
+            {"bars":{"energy":{"current":100,"maximum":150,"increment":5,"interval":600,"tick_time":320,"full_time":5720},
+                     "nerve":{"current":120,"maximum":120,"increment":1,"interval":300,"tick_time":20,"full_time":0}}}
+            """);
+
+        var result = await CreateClient(handler).GetBarsAsync(Key);
+
+        Assert.Equal("https://api.torn.com/v2/user/bars", handler.Request?.RequestUri?.ToString());
+        Assert.Equal(Key, handler.Request?.Headers.Authorization?.Parameter);
+        Assert.Equal(KeyValidationResult.Valid, result.KeyStatus);
+        Assert.Equal(new Bars(CurrentEnergy: 100, EnergyFullIn: TimeSpan.FromSeconds(5720)), result.Bars);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", KeyValidationResult.Invalid)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", KeyValidationResult.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", KeyValidationResult.Valid)]
+    [InlineData("""{"bars":{}}""", KeyValidationResult.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"current":100}}}""", KeyValidationResult.Unavailable)]
+    [InlineData("""{"bars":{"energy":{"full_time":0}}}""", KeyValidationResult.Unavailable)]
+    public async Task GetBarsAsync_ReturnsNoBars_WhenTornDoesNotSendThem(string body, KeyValidationResult expected)
+    {
+        var result = await CreateClient(new FakeHandler(body)).GetBarsAsync(Key);
+
+        Assert.Equal(expected, result.KeyStatus);
+        Assert.Null(result.Bars);
+    }
+
     private static TornClient CreateClient(HttpMessageHandler handler) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://api.torn.com/v2/") },
             NullLogger<TornClient>.Instance);

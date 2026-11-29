@@ -19,6 +19,7 @@ public sealed class ReminderMenuBuilderTests
     [Theory]
     [InlineData(ReminderType.DrugCooldown)]
     [InlineData(ReminderType.BoosterCooldown)]
+    [InlineData(ReminderType.EnergyFull)]
     public void CreateMenu_SelectsOnlyRemindersThatAreOn(ReminderType on)
     {
         var menu = ReminderMenuBuilder.CreateMenu([on]);

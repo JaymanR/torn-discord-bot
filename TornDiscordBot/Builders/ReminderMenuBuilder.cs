@@ -18,11 +18,15 @@ public static class ReminderMenuBuilder
         "⚠️ I couldn't send you a direct message. In this server's privacy settings, allow direct messages from " +
         "server members. I'll keep trying once an hour when a reminder is due.";
 
+    public const string MissingBarsAccessWarning =
+        "⚠️ Your API key can't read your energy. Create a Minimal Access key, then run `/register` again.";
+
     /// <summary>The reminders a user can pick from, in the order they are listed.</summary>
     private static readonly (ReminderType Type, string Label, string Description)[] Choices =
     [
         (ReminderType.DrugCooldown, "Drug cooldown", "Messages you when your drug cooldown ends"),
-        (ReminderType.BoosterCooldown, "Booster cooldown", "Messages you when your booster cooldown ends")
+        (ReminderType.BoosterCooldown, "Booster cooldown", "Messages you when your booster cooldown ends"),
+        (ReminderType.EnergyFull, "Energy full", "Messages you when your energy is full")
     ];
 
     /// <summary>Creates the menu for picking any number of reminders, including none.</summary>

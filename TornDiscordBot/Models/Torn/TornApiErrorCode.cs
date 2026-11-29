@@ -1,4 +1,4 @@
-namespace TornDiscordBot.Models;
+namespace TornDiscordBot.Models.Torn;
 
 /// <summary>
 /// The subset of Torn API error codes the bot reacts to

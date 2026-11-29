@@ -15,4 +15,9 @@ public interface ITornClient
     /// <param name="apiKey">The owner's Torn API key.</param>
     /// <returns>The cooldowns if Torn returned them, with the status of the key.</returns>
     Task<CooldownsResult> GetCooldownsAsync(string apiKey);
+
+    /// <summary>Gets the bars of the key's owner.</summary>
+    /// <param name="apiKey">The owner's Torn API key.</param>
+    /// <returns>The bars if Torn returned them, with the status of the key.</returns>
+    Task<BarsResult> GetBarsAsync(string apiKey);
 }

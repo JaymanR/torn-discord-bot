@@ -6,7 +6,7 @@ public class Reminder
     public ulong DiscordUserId { get; set; }
     public ReminderType Type { get; set; }
 
-    /// <summary>How many messages have been sent since the bot last saw the cooldown running.</summary>
+    /// <summary>How many messages have been sent since the bot last saw time left to wait, or stacked energy.</summary>
     public int SentCount { get; set; }
 
     public DateTimeOffset? LastSentAt { get; set; }

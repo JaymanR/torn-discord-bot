@@ -1,5 +1,6 @@
 using TornDiscordBot.Entities;
 using TornDiscordBot.Models;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Extensions;
 
@@ -8,7 +9,7 @@ namespace TornDiscordBot.Extensions;
 /// </summary>
 public static class ReminderExtensions
 {
-    /// <summary>How often Torn is checked when there's no cooldown to wait for, or it couldn't be read.</summary>
+    /// <summary>How often Torn is checked when there's nothing to wait for, or the time left couldn't be read.</summary>
     public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
 
     /// <summary>How long to wait before trying a key that Torn rejected again.</summary>
@@ -23,8 +24,8 @@ public static class ReminderExtensions
     extension(Reminder)
     {
         /// <summary>
-        /// Creates a reminder that has just been turned on. It sends nothing until a cooldown has been seen, so
-        /// turning it on with no cooldown running doesn't trigger messages.
+        /// Creates a reminder that has just been turned on. It sends nothing until it has seen time left to wait, so
+        /// turning it on when the cooldown is already over, or energy already full, doesn't trigger messages.
         /// </summary>
         /// <param name="discordUserId">The Discord user being reminded.</param>
         /// <param name="type">The kind of reminder.</param>
@@ -35,19 +36,19 @@ public static class ReminderExtensions
     /// <param name="reminder">The reminder being read or changed.</param>
     extension(Reminder reminder)
     {
-        /// <summary>Applies the latest cooldown and sets the next check time.</summary>
-        /// <param name="remaining">The time left on the cooldown.</param>
+        /// <summary>Applies the latest time left and sets the next check time.</summary>
+        /// <param name="remaining">The time left on the cooldown, or until energy is full.</param>
         /// <param name="now">The current time.</param>
         public void Update(TimeSpan remaining, DateTimeOffset now)
         {
             if (remaining > TimeSpan.Zero)
-                reminder.Reset(cooldownEndsAt: now + remaining);
+                reminder.Reset(waitEndsAt: now + remaining);
             else
                 reminder.NextCheckAt = reminder.CalculateNextCheckTime(now);
         }
 
-        /// <summary>Checks whether a message should be sent now. None is due while a cooldown is running.</summary>
-        /// <param name="remaining">The time left on the cooldown.</param>
+        /// <summary>Checks whether a message should be sent now. None is due while there is time left.</summary>
+        /// <param name="remaining">The time left on the cooldown, or until energy is full.</param>
         /// <param name="now">The current time.</param>
         /// <returns><see langword="true"/> if a message should be sent now.</returns>
         public bool IsMessageDue(TimeSpan remaining, DateTimeOffset now) =>
@@ -61,6 +62,13 @@ public static class ReminderExtensions
             reminder.LastSentAt = now;
         }
 
+        /// <summary>Resets the sent count and last sent time, so the next message is the first one.</summary>
+        public void RestartSentMessagesMetadata()
+        {
+            reminder.SentCount = 0;
+            reminder.LastSentAt = null;
+        }
+
         /// <summary>
         /// Sets when to try again after the user couldn't be messaged. The sent count and last sent time are kept.
         /// </summary>
@@ -69,7 +77,7 @@ public static class ReminderExtensions
             reminder.NextCheckAt = now + BlockedMessageInterval;
 
         /// <summary>
-        /// Sets when to try again after Torn didn't return the cooldowns. The sent count and last sent time are kept.
+        /// Sets when to try again after Torn didn't return the time left. The sent count and last sent time are kept.
         /// </summary>
         /// <param name="keyStatus">What the failed request showed about the key.</param>
         /// <param name="now">The current time.</param>
@@ -80,18 +88,16 @@ public static class ReminderExtensions
         }
 
         /// <summary>
-        /// Resets the sent count and last sent time, and sets the next check to when the cooldown ends.
+        /// Resets the sent count and last sent time, and sets the next check to when the time left runs out.
         /// </summary>
-        private void Reset(DateTimeOffset cooldownEndsAt)
+        private void Reset(DateTimeOffset waitEndsAt)
         {
-            reminder.SentCount = 0;
-            reminder.LastSentAt = null;
-            reminder.NextCheckAt = cooldownEndsAt;
+            reminder.RestartSentMessagesMetadata();
+            reminder.NextCheckAt = waitEndsAt;
         }
 
         /// <summary>
-        /// When the next message is due, ignoring any running cooldown, or <see langword="null"/> if all have been
-        /// sent.
+        /// When the next message is due, ignoring any time left, or <see langword="null"/> if all have been sent.
         /// </summary>
         private DateTimeOffset? DueAt()
         {
@@ -104,7 +110,7 @@ public static class ReminderExtensions
 
         /// <summary>
         /// A routine check, or the next message's due time if that comes sooner. Routine checks continue between
-        /// messages to notice when the user starts a new cooldown.
+        /// messages to notice when the user starts a new cooldown or spends energy.
         /// </summary>
         private DateTimeOffset CalculateNextCheckTime(DateTimeOffset now)
         {
