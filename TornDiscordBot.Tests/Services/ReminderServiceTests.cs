@@ -389,13 +389,78 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EnergyReminder_DoesNotRequestCooldowns()
+    public async Task BarReminders_DoNotRequestCooldowns()
     {
-        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull]);
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull, ReminderType.NerveFull]);
 
         await RunUntilAsync(Hours(1));
 
         Assert.Equal(0, _torn.Requests);
+    }
+
+    [Fact]
+    public async Task NerveReminder_FollowsTheSameSchedule()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.NerveFull]);
+        _torn.NerveFullAt = Start + Hours(2);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        const string expected = "Your nerve is full. Go to https://www.torn.com/page.php?sid=crimes to use it.";
+        Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
+    }
+
+    [Fact]
+    public async Task SpendingNerveAfterAMessage_RestartsReminders()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.NerveFull]);
+        _torn.NerveFullAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 4));
+
+        _torn.NerveFullAt = Start + Hours(7);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(7), Hours(7, 15), Hours(15, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task EnergyAndNerve_FollowTheirOwnBars()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull, ReminderType.NerveFull]);
+        _torn.EnergyFullAt = Start + Hours(1);
+        _torn.NerveFullAt = Start + Hours(3);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], SentAfter("energy"));
+        Assert.Equal([Hours(3), Hours(3, 15), Hours(11, 15)], SentAfter("nerve"));
+    }
+
+    [Fact]
+    public async Task EnergyAndNerveDueTogether_ShareOneTornRequest()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull, ReminderType.NerveFull]);
+        _torn.EnergyFullAt = Start + Hours(6);
+        _torn.NerveFullAt = Start + Hours(6);
+
+        await RunUntilAsync(Hours(6));
+
+        Assert.Equal(2, _torn.BarsRequests); // one when first seen and one when both bars are full
+        Assert.Equal(2, _sender.Messages.Count);
+    }
+
+    [Fact]
+    public async Task StackedEnergy_DoesNotAffectNerve()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.EnergyFull, ReminderType.NerveFull]);
+        _torn.Energy = 400;
+        _torn.NerveFullAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
+        Assert.All(_sender.Messages, message => Assert.Contains("nerve", message.Message));
     }
 
     [Fact]
@@ -449,6 +514,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public DateTimeOffset BoosterCooldownEndsAt { get; set; } = Start;
         public DateTimeOffset EnergyFullAt { get; set; } = Start;
         public int Energy { get; set; } = 150;
+        public DateTimeOffset NerveFullAt { get; set; } = Start;
         public KeyValidationResult? Failure { get; set; }
         public KeyValidationResult? BarsFailure { get; set; }
         public int Requests { get; private set; }
@@ -472,9 +538,11 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         {
             BarsRequests++;
 
-            return Task.FromResult(BarsFailure is { } failure
-                ? new BarsResult(failure)
-                : new BarsResult(KeyValidationResult.Valid, new Bars(Energy, Remaining(EnergyFullAt))));
+            if (BarsFailure is { } failure)
+                return Task.FromResult(new BarsResult(failure));
+
+            var bars = new Bars(Energy, Remaining(EnergyFullAt), Remaining(NerveFullAt));
+            return Task.FromResult(new BarsResult(KeyValidationResult.Valid, bars));
         }
 
         private TimeSpan Remaining(DateTimeOffset endsAt) =>

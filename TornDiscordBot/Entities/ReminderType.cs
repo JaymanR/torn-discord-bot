@@ -11,5 +11,8 @@ public enum ReminderType
     BoosterCooldown = 2,
 
     /// <summary>The reminder for when the energy bar is full.</summary>
-    EnergyFull = 3
+    EnergyFull = 3,
+
+    /// <summary>The reminder for when the nerve bar is full.</summary>
+    NerveFull = 4
 }
