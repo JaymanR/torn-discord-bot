@@ -17,13 +17,20 @@ public sealed class ReminderMenuBuilderTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void CreateMenu_SelectsOnlyRemindersThatAreOn(bool on)
+    [InlineData(ReminderType.DrugCooldown)]
+    [InlineData(ReminderType.BoosterCooldown)]
+    public void CreateMenu_SelectsOnlyRemindersThatAreOn(ReminderType on)
     {
-        var menu = ReminderMenuBuilder.CreateMenu(on ? [ReminderType.DrugCooldown] : []);
+        var menu = ReminderMenuBuilder.CreateMenu([on]);
 
-        Assert.Equal(on, Assert.Single(menu.Options).Default);
+        var selected = Assert.Single(menu.Options, option => option.Default);
+        Assert.Equal(on.ToString(), selected.Value);
+    }
+
+    [Fact]
+    public void CreateMenu_SelectsNothing_WhenNoRemindersAreOn()
+    {
+        Assert.DoesNotContain(ReminderMenuBuilder.CreateMenu([]).Options, option => option.Default);
     }
 
     [Fact]

@@ -9,24 +9,26 @@ namespace TornDiscordBot.Data;
 public sealed class ReminderRepository(IDbContextFactory<BotDbContext> dbFactory) : IReminderRepository
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ulong>> GetDueUserIdsAsync(ReminderType type, DateTimeOffset now)
+    public async Task<IReadOnlyList<ulong>> GetDueUserIdsAsync(DateTimeOffset now)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
 
         return await db.Reminders
-            .Where(r => r.Type == type && r.NextCheckAt <= now)
+            .Where(r => r.NextCheckAt <= now)
             .Select(r => r.DiscordUserId)
+            .Distinct()
             .ToListAsync();
     }
 
     /// <inheritdoc />
-    public async Task<Reminder?> GetAsync(ulong discordUserId, ReminderType type)
+    public async Task<IReadOnlyList<Reminder>> GetDueAsync(ulong discordUserId, DateTimeOffset now)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
 
         return await db.Reminders
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.DiscordUserId == discordUserId && r.Type == type);
+            .Where(r => r.DiscordUserId == discordUserId && r.NextCheckAt <= now)
+            .ToListAsync();
     }
 
     /// <inheritdoc />

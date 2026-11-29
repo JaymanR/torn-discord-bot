@@ -30,9 +30,12 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
 
             if (!root.TryGetProperty("error", out var error) || !error.TryGetProperty("code", out var codeElement))
                 return root.TryGetProperty("cooldowns", out var cooldowns) &&
-                       cooldowns.TryGetProperty("drug", out var drug)
+                       cooldowns.TryGetProperty("drug", out var drug) &&
+                       cooldowns.TryGetProperty("booster", out var booster)
                     ? new CooldownsResult(KeyValidationResult.Valid,
-                        new Cooldowns(TimeSpan.FromSeconds(drug.GetInt32())))
+                        new Cooldowns(
+                            Drug: TimeSpan.FromSeconds(drug.GetInt32()),
+                            Booster: TimeSpan.FromSeconds(booster.GetInt32())))
                     : new CooldownsResult(KeyValidationResult.Unavailable);
             var code = (TornApiErrorCode)codeElement.GetInt32();
             switch (code)
