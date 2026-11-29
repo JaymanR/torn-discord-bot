@@ -26,14 +26,15 @@ The bot's replies to these commands are visible only to you.
 
 ## Reminders
 
-| Reminder | When you get it |
-|---|---|
-| Drug cooldown | When your drug cooldown ends |
-| Booster cooldown | When your booster cooldown ends |
-| Energy full | When your energy bar is full |
-| Nerve full | When your nerve bar is full |
+| Reminder | When you get it | Buttons |
+|---|---|---|
+| Drug cooldown | When your drug cooldown ends | Items - Drugs |
+| Booster cooldown | When your booster cooldown ends | Items |
+| Energy full | When your energy bar is full | Gym |
+| Nerve full | When your nerve bar is full | Crimes, Jail |
 
-You can turn on any combination. Each has its own messages and follow-ups.
+You can turn on any combination. Each has its own messages and follow-ups, with buttons that open the matching
+Torn page.
 
 ### How they work
 

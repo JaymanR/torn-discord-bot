@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 using TornDiscordBot.Security;
 using TornDiscordBot.Services.Reminders;
@@ -70,7 +71,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await RunUntilAsync(Hours(24));
 
         Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
-        const string expected = "Your drug cooldown is over. Go to https://www.torn.com/item.php to use one.";
+        const string expected = "Your drug cooldown is over.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
 
@@ -230,7 +231,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await RunUntilAsync(Hours(24));
 
         Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
-        const string expected = "Your booster cooldown is over. Go to https://www.torn.com/item.php to use one.";
+        const string expected = "Your booster cooldown is over.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
 
@@ -279,7 +280,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await RunUntilAsync(Hours(24));
 
         Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
-        const string expected = "Your energy is full. Go to https://www.torn.com/gym.php to use it.";
+        const string expected = "Your energy is full.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
 
@@ -407,8 +408,9 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await RunUntilAsync(Hours(24));
 
         Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
-        const string expected = "Your nerve is full. Go to https://www.torn.com/page.php?sid=crimes to use it.";
+        const string expected = "Your nerve is full.";
         Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
+        Assert.All(_sender.Links, links => Assert.Equal(["Crimes", "Jail"], links.Select(link => link.Label)));
     }
 
     [Fact]
@@ -556,8 +558,10 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public ulong? BlockedBy { get; set; }
         public List<(ulong UserId, string Message)> Messages { get; } = [];
         public List<TimeSpan> SentAfter { get; } = [];
+        public List<IReadOnlyList<MessageLink>> Links { get; } = [];
 
-        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message)
+        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
+            IReadOnlyList<MessageLink>? links = null)
         {
             if (userId == FailFor)
                 return Task.FromException<bool>(new HttpRequestException("Discord is unavailable"));
@@ -567,6 +571,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
             Messages.Add((userId, message));
             SentAfter.Add(clock.Now - Start);
+            Links.Add(links ?? []);
             return Task.FromResult(true);
         }
 

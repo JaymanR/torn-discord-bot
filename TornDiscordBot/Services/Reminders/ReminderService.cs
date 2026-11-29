@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TornDiscordBot.Builders;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions;
 using TornDiscordBot.Interfaces;
@@ -18,18 +19,6 @@ public sealed class ReminderService(
 {
     /// <summary>A user with more energy than this is assumed to be stacking, so is holding it on purpose.</summary>
     private const int StackingThreshold = 150;
-
-    private const string DrugCooldownMessage =
-        "Your drug cooldown is over. Go to https://www.torn.com/item.php to use one.";
-
-    private const string BoosterCooldownMessage =
-        "Your booster cooldown is over. Go to https://www.torn.com/item.php to use one.";
-
-    private const string EnergyFullMessage =
-        "Your energy is full. Go to https://www.torn.com/gym.php to use it.";
-
-    private const string NerveFullMessage =
-        "Your nerve is full. Go to https://www.torn.com/page.php?sid=crimes to use it.";
 
     /// <inheritdoc />
     public async Task ProcessDueAsync()
@@ -104,7 +93,9 @@ public sealed class ReminderService(
             }
             else if (reminder.IsMessageDue(remainingTime, now))
             {
-                if (await messages.TrySendDirectMessageAsync(reminder.DiscordUserId, GetMessage(reminder.Type)))
+                var message = ReminderMessageBuilder.Create(reminder.Type);
+
+                if (await messages.TrySendDirectMessageAsync(reminder.DiscordUserId, message.Text, message.Links))
                 {
                     reminder.MarkSent(now);
                 }
@@ -118,14 +109,4 @@ public sealed class ReminderService(
         }
         await reminders.UpdateAsync(reminder);
     }
-
-    /// <summary>Gets the message that a kind of reminder sends.</summary>
-    private static string GetMessage(ReminderType type) => type switch
-    {
-        ReminderType.DrugCooldown => DrugCooldownMessage,
-        ReminderType.BoosterCooldown => BoosterCooldownMessage,
-        ReminderType.EnergyFull => EnergyFullMessage,
-        ReminderType.NerveFull => NerveFullMessage,
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
-    };
 }

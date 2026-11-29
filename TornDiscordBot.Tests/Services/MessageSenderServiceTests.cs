@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using NetCord.Rest;
+using TornDiscordBot.Models;
 using TornDiscordBot.Services;
 
 namespace TornDiscordBot.Tests.Services;
@@ -48,6 +50,35 @@ public sealed class MessageSenderServiceTests
                 Assert.EndsWith("/channels/1000/messages", request.Path);
                 Assert.Contains("Hello", request.Body);
             });
+    }
+
+    [Fact]
+    public async Task TrySendDirectMessageAsync_SendsLinksAsButtons()
+    {
+        var discord = new FakeDiscord(HttpStatusCode.OK, SentMessageJson);
+        MessageLink[] links =
+        [
+            new("Crimes", "https://www.torn.com/page.php?sid=crimes#/"),
+            new("Jail", "https://www.torn.com/jailview.php")
+        ];
+
+        await CreateSender(discord).TrySendDirectMessageAsync(UserId, "Hello", links);
+
+        using var body = JsonDocument.Parse(discord.Requests[^1].Body);
+        var row = Assert.Single(body.RootElement.GetProperty("components").EnumerateArray());
+        var buttons = row.GetProperty("components").EnumerateArray().Select(button =>
+            new MessageLink(button.GetProperty("label").GetString()!, button.GetProperty("url").GetString()!));
+        Assert.Equal(links, buttons);
+    }
+
+    [Fact]
+    public async Task TrySendDirectMessageAsync_SendsNoButtons_WithoutLinks()
+    {
+        var discord = new FakeDiscord(HttpStatusCode.OK, SentMessageJson);
+
+        await CreateSender(discord).TrySendDirectMessageAsync(UserId, "Hello");
+
+        Assert.DoesNotContain("\"url\"", discord.Requests[^1].Body);
     }
 
     [Theory]
