@@ -11,10 +11,17 @@ public static class ReminderMenuBuilder
 
     public const string NotRegisteredReply = "Link your Torn API key with `/register` first, then run `/reminders`.";
 
+    /// <summary>The direct message that checks the user can receive reminders.</summary>
+    public const string ConfirmationMessage = "Your reminders are on. I'll send them to you here.";
+
+    public const string BlockedMessagesWarning =
+        "⚠️ I couldn't send you a direct message. In this server's privacy settings, allow direct messages from " +
+        "server members. I'll keep trying once an hour when a reminder is due.";
+
     /// <summary>The reminders a user can pick from, in the order they are listed.</summary>
     private static readonly (ReminderType Type, string Label, string Description)[] Choices =
     [
-        (ReminderType.DrugCooldown, "Drug cooldown", "Mentions you when your drug cooldown ends")
+        (ReminderType.DrugCooldown, "Drug cooldown", "Messages you when your drug cooldown ends")
     ];
 
     /// <summary>Creates the menu for picking any number of reminders, including none.</summary>
@@ -36,16 +43,15 @@ public static class ReminderMenuBuilder
         };
     }
 
-    /// <summary>Describes which reminders are on and where they are posted.</summary>
+    /// <summary>Describes which reminders are on and how they are sent.</summary>
     /// <param name="enabled">The reminders that are on.</param>
-    /// <param name="channelId">The channel where reminders are posted.</param>
-    public static string Summarize(IReadOnlyCollection<ReminderType> enabled, ulong channelId)
+    public static string Summarize(IReadOnlyCollection<ReminderType> enabled)
     {
         var labels = Choices.Where(choice => enabled.Contains(choice.Type)).Select(choice => choice.Label).ToList();
 
         return labels.Count == 0
-            ? $"You have no reminders on. Pick the ones you want below. They're posted in <#{channelId}>."
-            : $"Reminders on: **{string.Join(", ", labels)}**. They're posted in <#{channelId}>. " +
+            ? "You have no reminders on. Pick the ones you want below. They're sent to you in a direct message."
+            : $"Reminders on: **{string.Join(", ", labels)}**. They're sent to you in a direct message. " +
               "Change your choice below at any time.";
     }
 }

@@ -4,7 +4,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using NetCord;
 using NetCord.Hosting.Gateway;
 using NetCord.Hosting.Services.ApplicationCommands;
@@ -15,7 +14,6 @@ using TornDiscordBot.Extensions.Startup;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models;
-using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Tests;
 
@@ -119,42 +117,18 @@ public sealed class StartupTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => builder.AddRegistrationDependencies());
     }
 
-    [Fact]
-    public void AddReminders_ReadsChannelFromConfiguration()
-    {
-        using var host = BuildHost(channelId: "123456789012345678");
-
-        var options = host.Services.GetRequiredService<IOptions<ReminderOptions>>().Value;
-
-        Assert.Equal(123456789012345678UL, options.ChannelId);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("0")]
-    [InlineData("general")]
-    public async Task StartedHost_Throws_WhenChannelIsMissingOrInvalid(string? channelId)
-    {
-        using var host = BuildHost(channelId);
-
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync());
-
-        Assert.Contains("Reminders:ChannelId", error.Message);
-    }
-
     /// <summary>
     /// Builds a host with the same setup calls as <c>Program.cs</c>, apart from Discord and messaging.
     /// Building fails if a registered service has a missing dependency.
     /// </summary>
-    private IHost BuildHost(string? channelId = "1")
+    private IHost BuildHost()
     {
         // An empty builder ignores this machine's environment variables, settings files and user secrets.
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Database:Path"] = DatabasePath,
-            ["Security:MasterKey"] = _masterKey,
-            ["Reminders:ChannelId"] = channelId
+            ["Security:MasterKey"] = _masterKey
         });
         builder.ConfigureContainer(new DefaultServiceProviderFactory(
             new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
@@ -174,7 +148,9 @@ public sealed class StartupTests : IDisposable
     /// <summary>Discards messages.</summary>
     private sealed class SilentSender : IMessageSenderService
     {
-        public Task SendAsync(ulong channelId, string message) => Task.CompletedTask;
+        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message) => Task.FromResult(true);
+
+        public Task SendMessageInChannelAsync(ulong channelId, string message) => Task.CompletedTask;
     }
 
     /// <summary>Answers every request with empty cooldowns and records the address requested.</summary>
