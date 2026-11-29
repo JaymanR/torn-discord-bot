@@ -1,0 +1,126 @@
+# Torn Discord Bot
+
+A Discord bot for [Torn](https://www.torn.com), a text-based online role-playing game. It sends players a direct
+message when an in-game drug or booster cooldown ends. Link your Torn API key, pick your reminders, and the bot does
+the checking.
+
+## Getting started
+
+1. Create a custom key in your
+   [Torn API settings](https://www.torn.com/preferences.php#tab=api). Give it minimal access.
+2. Run `/register` and paste the key into the form that opens.
+3. Run `/reminders` and select the reminders you want.
+
+The bot has to share a server with you, and that server's privacy settings must allow direct messages from server
+members.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/register` | Links your Torn API key. Run it again to replace the key. |
+| `/reminders` | Opens a menu to turn reminders on or off. You need to register first. |
+| `/forget` | Deletes your stored API key and your reminder settings. |
+
+The bot's replies to these commands are visible only to you.
+
+## Reminders
+
+| Reminder | When you get it |
+|---|---|
+| Drug cooldown | When your drug cooldown ends |
+| Booster cooldown | When your booster cooldown ends |
+
+You can turn on either one or both. Each has its own messages and follow-ups.
+
+### How they work
+
+- Reminders are off until you turn them on.
+- When you save a selection with at least one reminder on, the bot sends a direct message to check that it can
+  reach you.
+- A reminder starts with a cooldown the bot has seen running. Turning one on while that cooldown isn't running
+  sends nothing until your next one ends.
+- If you don't start a new cooldown, you get up to three messages:
+  1. when the cooldown ends
+  2. 15 minutes after the first
+  3. 8 hours after the second
+- Starting a new cooldown of the same kind stops the follow-ups and begins the cycle again.
+
+### Timing
+
+The bot checks for due reminders once a minute. While a cooldown is running, its reminder isn't due again until
+the cooldown is expected to end. Otherwise it's checked every 5 minutes, so a new cooldown can take that long to
+be noticed.
+
+If something goes wrong, the bot tries again later:
+
+| Problem | Next try |
+|---|---|
+| Torn can't be reached or returns an error | 5 minutes |
+| Torn rejects your key, or the key lacks access | 1 hour |
+| The bot can't send you a direct message | 1 hour |
+
+## Your API key
+
+- The key is checked with Torn before it's saved.
+- It's encrypted with AES-256-GCM before it's stored, and tied to your Discord account.
+- It's sent to Torn in a request header and isn't written to the logs.
+- `/forget` deletes it from the bot's database. You can also revoke it in your Torn API settings.
+
+See the [Privacy Policy](https://jaymanr.github.io/torn-discord-bot/privacy.html) and
+[Terms & Conditions](https://jaymanr.github.io/torn-discord-bot/terms.html).
+
+## Running your own copy
+
+The bot is written in C# on .NET 10, using [NetCord](https://netcord.dev) for Discord and SQLite for storage. It
+needs two secrets:
+
+| Secret | Configuration key | Secret file |
+|---|---|---|
+| Discord bot token | `Discord:Token` | `/run/secrets/discord_token` |
+| 32-byte master key, base64 | `Security:MasterKey` | `/run/secrets/master_key` |
+
+Generate a master key with `openssl rand -base64 32`, and keep it safe: saved API keys can't be read without it.
+
+The database is `torndiscordbot.db` in the working directory unless `Database:Path` says otherwise. It's created
+and updated when the bot starts.
+
+### With the .NET SDK
+
+Store the secrets with user secrets:
+
+```bash
+dotnet user-secrets set "Discord:Token" "<your bot token>" --project TornDiscordBot
+```
+
+```bash
+dotnet user-secrets set "Security:MasterKey" "$(openssl rand -base64 32)" --project TornDiscordBot
+```
+
+User secrets are only loaded in the Development environment:
+
+```bash
+DOTNET_ENVIRONMENT=Development dotnet run --project TornDiscordBot
+```
+
+### With Docker
+
+Put the secrets in `secrets/discord_token` and `secrets/master_key`, make sure UID 1654 can read them, then run:
+
+```bash
+docker compose up --build --detach
+```
+
+### Tests
+
+```bash
+dotnet test TornDiscordBot.slnx
+```
+
+### Deployment
+
+Pushing to `main` runs the tests and publishes a container image. See the [deployment guide](deploy/README.md).
+
+---
+
+This is an independent project. It isn't affiliated with or endorsed by Torn or Discord.
