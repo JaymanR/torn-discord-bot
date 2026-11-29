@@ -1,10 +1,8 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
-using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Services.Reminders;
 
@@ -14,10 +12,12 @@ public sealed class ReminderService(
     IRegisteredUserRepository users,
     ITornClient torn,
     IMessageSenderService messages,
-    IOptions<ReminderOptions> options,
     TimeProvider time,
     ILogger<ReminderService> logger) : IReminderService
 {
+    private const string DrugCooldownMessage =
+        "Your drug cooldown is over. Go to https://www.torn.com/item.php to use one.";
+
     /// <inheritdoc />
     public async Task ProcessDueAsync()
     {
@@ -58,8 +58,15 @@ public sealed class ReminderService(
 
             if (reminder.IsMessageDue(cooldowns.Drug, now))
             {
-                await messages.SendAsync(options.Value.ChannelId, $"<@{userId}> your drug cooldown is over. Go to https://www.torn.com/item.php to use one.");
-                reminder.MarkSent(now);
+                if (await messages.TrySendDirectMessageAsync(userId, DrugCooldownMessage))
+                {
+                    reminder.MarkSent(now);
+                }
+                else
+                {
+                    reminder.PostponeBlockedMessage(now);
+                    logger.LogInformation("Discord user {UserId} can't be sent direct messages", userId);
+                }
             }
         }
 

@@ -2,12 +2,10 @@ using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
-using TornDiscordBot.Models.Reminders;
 using TornDiscordBot.Models.Torn;
 using TornDiscordBot.Security;
 using TornDiscordBot.Services.Reminders;
@@ -22,7 +20,6 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 {
     private const string Key = "AbCdEfGh12345678";
     private const ulong UserId = 42;
-    private const ulong ChannelId = 1000;
 
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -53,8 +50,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         _users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
         _reminders = new ReminderRepository(factory);
-        var options = Options.Create(new ReminderOptions { ChannelId = ChannelId });
-        _reminderService = new ReminderService(_reminders, _users, _torn, _sender, options, _clock,
+        _reminderService = new ReminderService(_reminders, _users, _torn, _sender, _clock,
             NullLogger<ReminderService>.Instance);
 
         await _users.SaveTornApiKeyAsync(UserId, Key);
@@ -75,8 +71,8 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await RunUntilAsync(Hours(24));
 
         Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], _sender.SentAfter);
-        var expected = $"<@{UserId}> your drug cooldown is over. Go to https://www.torn.com/item.php to use one.";
-        Assert.All(_sender.Messages, message => Assert.Equal((ChannelId, expected), message));
+        const string expected = "Your drug cooldown is over. Go to https://www.torn.com/item.php to use one.";
+        Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
     }
 
     [Fact]
@@ -169,8 +165,33 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         await RunUntilAsync(Hours(1));
 
-        var (_, message) = Assert.Single(_sender.Messages);
-        Assert.StartsWith($"<@{otherUserId}>", message);
+        var (recipient, _) = Assert.Single(_sender.Messages);
+        Assert.Equal(otherUserId, recipient);
+    }
+
+    [Fact]
+    public async Task BlockedMessage_IsTriedOnlyOnceAnHour()
+    {
+        _sender.BlockedBy = UserId;
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(3));
+
+        Assert.Equal(4, _torn.Requests); // at 0 hours, when the cooldown is first seen, then at 1, 2 and 3 hours
+        Assert.Empty(_sender.Messages);
+    }
+
+    [Fact]
+    public async Task BlockedMessage_IsSentAfterUnblocking_WithTheFollowUps()
+    {
+        _sender.BlockedBy = UserId;
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+        await RunUntilAsync(Hours(1, 30));
+
+        _sender.BlockedBy = null;
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
     }
 
     [Fact]
@@ -251,21 +272,28 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         }
     }
 
-    /// <summary>Records messages and when they were sent, and can fail for one user.</summary>
+    /// <summary>Records messages and when they were sent. Sending to one user can fail or be blocked.</summary>
     private sealed class FakeSender(TestClock clock) : IMessageSenderService
     {
         public ulong? FailFor { get; set; }
-        public List<(ulong ChannelId, string Message)> Messages { get; } = [];
+        public ulong? BlockedBy { get; set; }
+        public List<(ulong UserId, string Message)> Messages { get; } = [];
         public List<TimeSpan> SentAfter { get; } = [];
 
-        public Task SendAsync(ulong channelId, string message)
+        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message)
         {
-            if (FailFor is { } userId && message.StartsWith($"<@{userId}>"))
-                return Task.FromException(new HttpRequestException("Discord is unavailable"));
+            if (userId == FailFor)
+                return Task.FromException<bool>(new HttpRequestException("Discord is unavailable"));
 
-            Messages.Add((channelId, message));
+            if (userId == BlockedBy)
+                return Task.FromResult(false);
+
+            Messages.Add((userId, message));
             SentAfter.Add(clock.Now - Start);
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
+
+        public Task SendMessageInChannelAsync(ulong channelId, string message) =>
+            throw new NotSupportedException("Reminders are sent by direct message.");
     }
 }

@@ -14,6 +14,9 @@ public static class ReminderExtensions
     /// <summary>How long to wait before trying a key that Torn rejected again.</summary>
     public static readonly TimeSpan RejectedKeyInterval = TimeSpan.FromHours(1);
 
+    /// <summary>How long to wait before trying to message a user who couldn't be messaged.</summary>
+    public static readonly TimeSpan BlockedMessageInterval = TimeSpan.FromHours(1);
+
     /// <summary>The wait before each message, counted from the previous one. The first has no wait.</summary>
     private static readonly TimeSpan[] Delays = [TimeSpan.Zero, TimeSpan.FromMinutes(15), TimeSpan.FromHours(8)];
 
@@ -57,6 +60,13 @@ public static class ReminderExtensions
             reminder.SentCount++;
             reminder.LastSentAt = now;
         }
+
+        /// <summary>
+        /// Sets when to try again after the user couldn't be messaged. The sent count and last sent time are kept.
+        /// </summary>
+        /// <param name="now">The current time.</param>
+        public void PostponeBlockedMessage(DateTimeOffset now) =>
+            reminder.NextCheckAt = now + BlockedMessageInterval;
 
         /// <summary>
         /// Sets when to try again after Torn didn't return the cooldowns. The sent count and last sent time are kept.

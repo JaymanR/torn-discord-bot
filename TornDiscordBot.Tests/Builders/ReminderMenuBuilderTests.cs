@@ -33,17 +33,17 @@ public sealed class ReminderMenuBuilderTests
     }
 
     [Fact]
-    public void Summarize_NamesTheRemindersOnAndTheChannel()
+    public void Summarize_NamesTheRemindersOnAndHowTheyAreSent()
     {
-        var summary = ReminderMenuBuilder.Summarize([ReminderType.DrugCooldown], channelId: 1000);
+        var summary = ReminderMenuBuilder.Summarize([ReminderType.DrugCooldown]);
 
         Assert.Contains("Drug cooldown", summary);
-        Assert.Contains("<#1000>", summary);
+        Assert.Contains("direct message", summary);
     }
 
     [Fact]
     public void Summarize_SaysWhenNoRemindersAreOn()
     {
-        Assert.StartsWith("You have no reminders on.", ReminderMenuBuilder.Summarize([], channelId: 1000));
+        Assert.StartsWith("You have no reminders on.", ReminderMenuBuilder.Summarize([]));
     }
 }
