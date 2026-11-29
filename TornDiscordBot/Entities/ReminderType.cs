@@ -1,8 +1,12 @@
 namespace TornDiscordBot.Entities;
 
-/// <summary>What a reminder is about. The numbers are stored in the database, so don't change them.</summary>
+/// <summary>The kinds of reminder a user can turn on.</summary>
+/// <remarks>The database stores these numbers, so never change or reuse one.</remarks>
 public enum ReminderType
 {
-    /// <summary>The drug cooldown has ended.</summary>
-    DrugCooldown = 1
+    /// <summary>The reminder for when the drug cooldown ends.</summary>
+    DrugCooldown = 1,
+
+    /// <summary>The reminder for when the booster cooldown ends.</summary>
+    BoosterCooldown = 2
 }

@@ -3,6 +3,7 @@ using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Services.Reminders;
 
@@ -18,58 +19,82 @@ public sealed class ReminderService(
     private const string DrugCooldownMessage =
         "Your drug cooldown is over. Go to https://www.torn.com/item.php to use one.";
 
+    private const string BoosterCooldownMessage =
+        "Your booster cooldown is over. Go to https://www.torn.com/item.php to use one.";
+
     /// <inheritdoc />
     public async Task ProcessDueAsync()
     {
-        var dueUserIds = await reminders.GetDueUserIdsAsync(ReminderType.DrugCooldown, time.GetUtcNow());
+        var dueUserIds = await reminders.GetDueUserIdsAsync(time.GetUtcNow());
 
         foreach (var userId in dueUserIds)
         {
             try
             {
-                await ProcessDrugCooldownAsync(userId);
+                await ProcessUserAsync(userId);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Drug cooldown reminder failed for Discord user {UserId}", userId);
+                logger.LogError(ex, "Reminders failed for Discord user {UserId}", userId);
             }
         }
     }
 
-    /// <summary>Asks Torn for the user's drug cooldown, sends a reminder if one is due, and saves the progress.</summary>
-    private async Task ProcessDrugCooldownAsync(ulong userId)
+    /// <summary>Asks Torn for the user's cooldowns once and applies them to each of the user's due reminders.</summary>
+    private async Task ProcessUserAsync(ulong userId)
     {
         var apiKey = await users.GetTornApiKeyAsync(userId);
         if (apiKey is null) return;
 
         var result = await torn.GetCooldownsAsync(apiKey);
-        var reminder = await reminders.GetAsync(userId, ReminderType.DrugCooldown);
-        if (reminder is null) return;
-
         var now = time.GetUtcNow();
 
+        foreach (var reminder in await reminders.GetDueAsync(userId, now))
+            await ProcessReminderAsync(reminder, result, now);
+    }
+
+    /// <summary>Applies Torn's answer to a reminder, sends its message if one is due, and saves the progress.</summary>
+    private async Task ProcessReminderAsync(Reminder reminder, CooldownsResult result, DateTimeOffset now)
+    {
         if (result.Cooldowns is not { } cooldowns)
         {
             reminder.Postpone(result.KeyStatus, now);
         }
         else
         {
-            reminder.Update(cooldowns.Drug, now);
+            var remainingTime = GetRemainingCooldownTime(cooldowns, reminder.Type);
+            reminder.Update(remainingTime, now);
 
-            if (reminder.IsMessageDue(cooldowns.Drug, now))
+            if (reminder.IsMessageDue(remainingTime, now))
             {
-                if (await messages.TrySendDirectMessageAsync(userId, DrugCooldownMessage))
+                if (await messages.TrySendDirectMessageAsync(reminder.DiscordUserId, GetMessage(reminder.Type)))
                 {
                     reminder.MarkSent(now);
                 }
                 else
                 {
                     reminder.PostponeBlockedMessage(now);
-                    logger.LogInformation("Discord user {UserId} can't be sent direct messages", userId);
+                    logger.LogInformation("Discord user {UserId} can't be sent direct messages",
+                        reminder.DiscordUserId);
                 }
             }
         }
-
         await reminders.UpdateAsync(reminder);
     }
+
+    /// <summary>Gets the time left on the cooldown that a kind of reminder is about.</summary>
+    private static TimeSpan GetRemainingCooldownTime(Cooldowns cooldowns, ReminderType type) => type switch
+    {
+        ReminderType.DrugCooldown => cooldowns.Drug,
+        ReminderType.BoosterCooldown => cooldowns.Booster,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
+    };
+
+    /// <summary>Gets the message that a kind of reminder sends.</summary>
+    private static string GetMessage(ReminderType type) => type switch
+    {
+        ReminderType.DrugCooldown => DrugCooldownMessage,
+        ReminderType.BoosterCooldown => BoosterCooldownMessage,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
+    };
 }

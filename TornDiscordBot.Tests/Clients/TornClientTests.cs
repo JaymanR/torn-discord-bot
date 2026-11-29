@@ -52,20 +52,22 @@ public class TornClientTests
     }
 
     [Fact]
-    public async Task GetCooldownsAsync_ReadsDrugCooldownInSeconds()
+    public async Task GetCooldownsAsync_ReadsDrugAndBoosterCooldownsInSeconds()
     {
         var handler = new FakeHandler("""{"cooldowns":{"drug":3600,"medical":5,"booster":10}}""");
 
         var result = await CreateClient(handler).GetCooldownsAsync(Key);
 
         Assert.Equal(KeyValidationResult.Valid, result.KeyStatus);
-        Assert.Equal(new Cooldowns(TimeSpan.FromHours(1)), result.Cooldowns);
+        Assert.Equal(new Cooldowns(Drug: TimeSpan.FromHours(1), Booster: TimeSpan.FromSeconds(10)), result.Cooldowns);
     }
 
     [Theory]
     [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""")]
     [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""")]
     [InlineData("""{"cooldowns":{}}""")]
+    [InlineData("""{"cooldowns":{"drug":0}}""")]
+    [InlineData("""{"cooldowns":{"booster":0}}""")]
     public async Task GetCooldownsAsync_ReturnsNoCooldowns_WhenTornDoesNotSendThem(string body)
     {
         var result = await CreateClient(new FakeHandler(body)).GetCooldownsAsync(Key);

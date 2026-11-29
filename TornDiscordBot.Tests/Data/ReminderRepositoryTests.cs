@@ -48,7 +48,31 @@ public sealed class ReminderRepositoryTests : IAsyncLifetime
     public async Task RegisteredUser_HasNoRemindersOn()
     {
         Assert.Empty(await _repository.GetEnabledTypesAsync(User));
-        Assert.Empty(await _repository.GetDueUserIdsAsync(ReminderType.DrugCooldown, Now));
+        Assert.Empty(await _repository.GetDueUserIdsAsync(Now));
+    }
+
+    [Fact]
+    public async Task GetDueUserIdsAsync_ListsAUserOnce_WithSeveralRemindersDue()
+    {
+        await _repository.SetEnabledTypesAsync(User, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+
+        Assert.Equal([User], await _repository.GetDueUserIdsAsync(Now));
+    }
+
+    [Fact]
+    public async Task GetDueAsync_ReturnsOnlyThatUsersDueReminders()
+    {
+        await _repository.SetEnabledTypesAsync(User, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+        await _repository.SetEnabledTypesAsync(OtherUser, [ReminderType.DrugCooldown]);
+        var booster = (await _repository.GetDueAsync(User, Now))
+            .Single(r => r.Type == ReminderType.BoosterCooldown);
+        booster.NextCheckAt = Now.AddMinutes(1);
+        await _repository.UpdateAsync(booster);
+
+        var due = await _repository.GetDueAsync(User, Now);
+
+        var reminder = Assert.Single(due);
+        Assert.Equal((User, ReminderType.DrugCooldown), (reminder.DiscordUserId, reminder.Type));
     }
 
     [Fact]
@@ -61,17 +85,17 @@ public sealed class ReminderRepositoryTests : IAsyncLifetime
 
         Assert.Empty(await _repository.GetEnabledTypesAsync(User));
         Assert.Equal([ReminderType.DrugCooldown], await _repository.GetEnabledTypesAsync(OtherUser));
-        Assert.Equal([OtherUser], await _repository.GetDueUserIdsAsync(ReminderType.DrugCooldown, Now));
+        Assert.Equal([OtherUser], await _repository.GetDueUserIdsAsync(Now));
     }
 
     [Fact]
     public async Task UpdateAsync_DoesNotTurnAReminderBackOn()
     {
         await _repository.SetEnabledTypesAsync(User, [ReminderType.DrugCooldown]);
-        var reminder = await _repository.GetAsync(User, ReminderType.DrugCooldown);
+        var reminder = Assert.Single(await _repository.GetDueAsync(User, Now));
         await _repository.SetEnabledTypesAsync(User, []);
 
-        await _repository.UpdateAsync(reminder!);
+        await _repository.UpdateAsync(reminder);
 
         Assert.Empty(await _repository.GetEnabledTypesAsync(User));
     }

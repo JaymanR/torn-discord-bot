@@ -13,8 +13,8 @@ using TornDiscordBot.Services.Reminders;
 namespace TornDiscordBot.Tests.Services;
 
 /// <summary>
-/// Integration tests for drug cooldown reminders, using a real temporary SQLite database, a controllable clock,
-/// and stand-ins for Torn and Discord.
+/// Integration tests for cooldown reminders, using a real temporary SQLite database, a controllable clock,
+/// and stand-ins for Torn and Discord. Only the drug reminder is on unless a test changes it.
 /// </summary>
 public sealed class ReminderServiceTests : IAsyncLifetime
 {
@@ -223,15 +223,67 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BoosterReminder_FollowsTheSameSchedule()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.BoosterCooldown]);
+        _torn.BoosterCooldownEndsAt = Start + Hours(2);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(2), Hours(2, 15), Hours(10, 15)], _sender.SentAfter);
+        const string expected = "Your booster cooldown is over. Go to https://www.torn.com/item.php to use one.";
+        Assert.All(_sender.Messages, message => Assert.Equal((UserId, expected), message));
+    }
+
+    [Fact]
+    public async Task EachReminder_FollowsItsOwnCooldown()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+        _torn.DrugCooldownEndsAt = Start + Hours(1);
+        _torn.BoosterCooldownEndsAt = Start + Hours(3);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1), Hours(1, 15), Hours(9, 15)], SentAfter("drug"));
+        Assert.Equal([Hours(3), Hours(3, 15), Hours(11, 15)], SentAfter("booster"));
+    }
+
+    [Fact]
+    public async Task BoosterCooldown_IsIgnored_WhenOnlyTheDrugReminderIsOn()
+    {
+        _torn.BoosterCooldownEndsAt = Start + Hours(1);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Empty(_sender.Messages);
+    }
+
+    [Fact]
+    public async Task RemindersDueTogether_ShareOneTornRequest()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.DrugCooldown, ReminderType.BoosterCooldown]);
+        _torn.DrugCooldownEndsAt = Start + Hours(6);
+        _torn.BoosterCooldownEndsAt = Start + Hours(6);
+
+        await RunUntilAsync(Hours(6));
+
+        Assert.Equal(2, _torn.Requests); // one when first seen and one when both cooldowns end
+        Assert.Equal(2, _sender.Messages.Count);
+    }
+
+    [Fact]
     public async Task DeletingUser_RemovesTheirReminder()
     {
-        await RunUntilAsync(Hours(0));
-        Assert.NotNull(await _reminders.GetAsync(UserId, ReminderType.DrugCooldown));
-
         await _users.DeleteAsync(UserId);
 
-        Assert.Null(await _reminders.GetAsync(UserId, ReminderType.DrugCooldown));
+        Assert.Empty(await _reminders.GetEnabledTypesAsync(UserId));
     }
+
+    /// <summary>When the messages mentioning a word were sent.</summary>
+    private IEnumerable<TimeSpan> SentAfter(string word) =>
+        _sender.Messages.Zip(_sender.SentAfter)
+            .Where(sent => sent.First.Message.Contains(word))
+            .Select(sent => sent.Second);
 
     private static TimeSpan Hours(int hours, int minutes = 0) => new(hours, minutes, 0);
 
@@ -250,10 +302,11 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    /// <summary>Reports a drug cooldown based on the test clock, or a chosen failure.</summary>
+    /// <summary>Reports cooldowns based on the test clock, or a chosen failure.</summary>
     private sealed class FakeTornClient(TestClock clock) : ITornClient
     {
         public DateTimeOffset DrugCooldownEndsAt { get; set; } = Start;
+        public DateTimeOffset BoosterCooldownEndsAt { get; set; } = Start;
         public KeyValidationResult? Failure { get; set; }
         public int Requests { get; private set; }
 
@@ -267,9 +320,12 @@ public sealed class ReminderServiceTests : IAsyncLifetime
             if (Failure is { } failure)
                 return Task.FromResult(new CooldownsResult(failure));
 
-            var remaining = DrugCooldownEndsAt > clock.Now ? DrugCooldownEndsAt - clock.Now : TimeSpan.Zero;
-            return Task.FromResult(new CooldownsResult(KeyValidationResult.Valid, new Cooldowns(remaining)));
+            var cooldowns = new Cooldowns(Remaining(DrugCooldownEndsAt), Remaining(BoosterCooldownEndsAt));
+            return Task.FromResult(new CooldownsResult(KeyValidationResult.Valid, cooldowns));
         }
+
+        private TimeSpan Remaining(DateTimeOffset endsAt) =>
+            endsAt > clock.Now ? endsAt - clock.Now : TimeSpan.Zero;
     }
 
     /// <summary>Records messages and when they were sent. Sending to one user can fail or be blocked.</summary>

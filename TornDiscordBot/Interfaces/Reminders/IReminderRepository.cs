@@ -5,17 +5,16 @@ namespace TornDiscordBot.Interfaces.Reminders;
 /// <summary>Persists the reminders users have turned on, with their progress.</summary>
 public interface IReminderRepository
 {
-    /// <summary>Gets the users who have a kind of reminder turned on and should be checked.</summary>
-    /// <param name="type">The kind of reminder.</param>
+    /// <summary>Gets the users who have at least one reminder that should be checked.</summary>
     /// <param name="now">The current time.</param>
-    /// <returns>Users whose next check time has arrived.</returns>
-    Task<IReadOnlyList<ulong>> GetDueUserIdsAsync(ReminderType type, DateTimeOffset now);
+    /// <returns>Each of those users once.</returns>
+    Task<IReadOnlyList<ulong>> GetDueUserIdsAsync(DateTimeOffset now);
 
-    /// <summary>Gets a user's progress for a kind of reminder.</summary>
+    /// <summary>Gets a user's reminders that are turned on and should be checked.</summary>
     /// <param name="discordUserId">The Discord user being reminded.</param>
-    /// <param name="type">The kind of reminder.</param>
-    /// <returns>The reminder, or <see langword="null"/> if the user doesn't have it turned on.</returns>
-    Task<Entities.Reminder?> GetAsync(ulong discordUserId, ReminderType type);
+    /// <param name="now">The current time.</param>
+    /// <returns>The reminders whose next check time has arrived, with their progress.</returns>
+    Task<IReadOnlyList<Reminder>> GetDueAsync(ulong discordUserId, DateTimeOffset now);
 
     /// <summary>Gets the kinds of reminder a user has turned on.</summary>
     /// <param name="discordUserId">The Discord user being reminded.</param>
@@ -31,5 +30,5 @@ public interface IReminderRepository
 
     /// <summary>Saves a reminder's progress. Does nothing if the reminder has been turned off.</summary>
     /// <param name="reminder">The reminder to save.</param>
-    Task UpdateAsync(Entities.Reminder reminder);
+    Task UpdateAsync(Reminder reminder);
 }

@@ -21,7 +21,8 @@ public static class ReminderMenuBuilder
     /// <summary>The reminders a user can pick from, in the order they are listed.</summary>
     private static readonly (ReminderType Type, string Label, string Description)[] Choices =
     [
-        (ReminderType.DrugCooldown, "Drug cooldown", "Messages you when your drug cooldown ends")
+        (ReminderType.DrugCooldown, "Drug cooldown", "Messages you when your drug cooldown ends"),
+        (ReminderType.BoosterCooldown, "Booster cooldown", "Messages you when your booster cooldown ends")
     ];
 
     /// <summary>Creates the menu for picking any number of reminders, including none.</summary>
