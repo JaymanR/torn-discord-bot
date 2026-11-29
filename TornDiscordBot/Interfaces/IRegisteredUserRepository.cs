@@ -1,6 +1,8 @@
+using TornDiscordBot.Models.Reminders;
+
 namespace TornDiscordBot.Interfaces;
 
-/// <summary>Persists registered users and their Torn API keys.</summary>
+/// <summary>Persists registered users, their Torn API keys and their settings.</summary>
 public interface IRegisteredUserRepository
 {
     /// <summary>
@@ -30,6 +32,16 @@ public interface IRegisteredUserRepository
     /// <param name="discordUserId">The Discord user who owns the key.</param>
     /// <param name="sent">Whether a warning has been sent.</param>
     Task SetRejectedKeyWarningSentAsync(ulong discordUserId, bool sent);
+
+    /// <summary>Gets how the user's reminders repeat.</summary>
+    /// <param name="discordUserId">The Discord user being reminded.</param>
+    /// <returns>The user's choice, or the default if they haven't made one or aren't registered.</returns>
+    Task<SnoozeSettings> GetSnoozeSettingsAsync(ulong discordUserId);
+
+    /// <summary>Stores how the user's reminders repeat. Does nothing if they aren't registered.</summary>
+    /// <param name="discordUserId">The Discord user being reminded.</param>
+    /// <param name="snooze">How their reminders should repeat.</param>
+    Task SaveSnoozeSettingsAsync(ulong discordUserId, SnoozeSettings snooze);
 
     /// <summary>Deletes the user, including their stored Torn API key.</summary>
     /// <param name="discordUserId">The Discord user who owns the key.</param>

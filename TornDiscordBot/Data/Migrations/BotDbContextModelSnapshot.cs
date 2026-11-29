@@ -32,6 +32,12 @@ namespace TornDiscordBot.Data.Migrations
                     b.Property<bool>("RejectedKeyWarningSent")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("SnoozeIntervalMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SnoozeRepeats")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("DiscordUserId");
 
                     b.ToTable("RegisteredUsers");

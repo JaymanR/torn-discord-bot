@@ -48,10 +48,11 @@ public sealed class ReminderService(
 
         var dueReminders = await reminders.GetDueAsync(userId, time.GetUtcNow());
         var countdowns = await GetCountdownsAsync(apiKey, dueReminders);
+        var snooze = await users.GetSnoozeSettingsAsync(userId);
         var now = time.GetUtcNow();
 
         foreach (var reminder in dueReminders)
-            await ProcessReminderAsync(reminder, countdowns[reminder.Type], now);
+            await ProcessReminderAsync(reminder, countdowns[reminder.Type], snooze, now);
 
         foreach (var keyStatus in countdowns.Values.Select(countdown => countdown.TornKeyStatus).Distinct())
             await keyWarnings.ReportKeyStatusAsync(userId, keyStatus);
@@ -82,7 +83,8 @@ public sealed class ReminderService(
     }
 
     /// <summary>Applies a countdown to a reminder, sends its message if one is due, and saves the progress.</summary>
-    private async Task ProcessReminderAsync(Reminder reminder, ReminderCountdown countdown, DateTimeOffset now)
+    private async Task ProcessReminderAsync(
+        Reminder reminder, ReminderCountdown countdown, SnoozeSettings snooze, DateTimeOffset now)
     {
         if (countdown.Remaining is not { } remainingTime)
         {
@@ -90,13 +92,13 @@ public sealed class ReminderService(
         }
         else
         {
-            reminder.Update(remainingTime, now);
+            reminder.Update(remainingTime, now, snooze);
 
             if (countdown.IsStackingEnergy)
             {
                 reminder.RestartSentMessagesMetadata();
             }
-            else if (reminder.IsMessageDue(remainingTime, now))
+            else if (reminder.IsMessageDue(remainingTime, now, snooze))
             {
                 var message = ReminderMessageBuilder.Create(reminder.Type);
 
@@ -112,6 +114,8 @@ public sealed class ReminderService(
                 }
             }
         }
+
+        reminder.CloseIfAllSent(snooze);
         await reminders.UpdateAsync(reminder);
     }
 }

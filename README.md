@@ -21,6 +21,7 @@ members.
 | `/register` | Links your Torn API key. Run it again to replace the key. |
 | `/reminders` | Opens a form to turn reminders on or off. You need to register first. |
 | `/verify-key` | Checks your saved key and, if it works, resumes your reminders. |
+| `/settings` | Shows your settings, where you can change [snooze](#snooze). You need to register first. |
 | `/forget` | Deletes your stored API key and your reminder settings. |
 
 The bot's replies to these commands are visible only to you.
@@ -34,7 +35,7 @@ The bot's replies to these commands are visible only to you.
 | Energy full | When your energy bar is full | Gym |
 | Nerve full | When your nerve bar is full | Crimes, Jail |
 
-You can turn on any combination. Each has its own messages and follow-ups, with buttons that open the matching
+You can turn on any combination. Each has its own messages and repeats, with buttons that open the matching
 Torn page.
 
 ### How they work
@@ -43,14 +44,24 @@ Torn page.
 - When you turn a reminder on, the bot sends a direct message naming it, which also checks that it can reach you.
 - A reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below full. Turning
   one on when there's nothing to wait for sends nothing until the next time.
-- If you don't start a new cooldown or spend from the bar, you get up to three messages:
-  1. when the cooldown ends or the bar is full
-  2. 15 minutes after the first
-  3. 8 hours after the second
-- Starting a new cooldown of the same kind, or spending from the same bar, stops the follow-ups and begins the
-  cycle again.
+- You get a message when the cooldown ends or the bar is full. If you don't start a new cooldown or spend from
+  the bar, it's repeated: once, 15 minutes later, unless you change [snooze](#snooze).
+- Starting a new cooldown of the same kind, or spending from the same bar, stops the repeats and begins the cycle
+  again.
 - Energy above 150 counts as stacking, so energy messages pause. Once your energy is 150 or less again, they start
   over from the first message as soon as your energy is full.
+
+### Snooze
+
+Run `/settings` and press **Change snooze** to choose how reminders repeat. Your choice covers all your reminders.
+
+| Setting | Choices | Default |
+|---|---|---|
+| Repeat a reminder | Never, once, 2, 3 or 5 times | Once |
+| Time between repeats | 5, 15 or 30 minutes, 1 or 2 hours | 15 minutes |
+
+A change also applies to reminders that are still repeating. One that has sent its last message doesn't start again
+if you add repeats.
 
 ### Timing
 

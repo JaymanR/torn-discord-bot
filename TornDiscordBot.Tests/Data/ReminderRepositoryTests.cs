@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
+using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Tests.Data;
 
@@ -133,5 +134,44 @@ public sealed class ReminderRepositoryTests : IAsyncLifetime
         await migrator.MigrateAsync();
 
         Assert.Empty(await _repository.GetEnabledTypesAsync(User));
+    }
+
+    [Fact]
+    public async Task Migrating_GivesEarlierUsersTheDefaultSnooze()
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("AddRejectedKeyWarning"); // the schema before snooze
+
+        await migrator.MigrateAsync();
+
+        await using var migrated = await _factory.CreateDbContextAsync();
+        var users = await migrated.RegisteredUsers.ToListAsync();
+        Assert.Equal(2, users.Count);
+        Assert.All(users, user =>
+        {
+            Assert.Equal(SnoozeSettings.Default.Repeats, user.SnoozeRepeats);
+            Assert.Equal(SnoozeSettings.Default.Interval, TimeSpan.FromMinutes(user.SnoozeIntervalMinutes));
+        });
+    }
+
+    [Fact]
+    public async Task Migrating_ClosesRemindersThatHaveNothingLeftToSendByDefault()
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("AddRejectedKeyWarning"); // the schema before snooze
+        db.Reminders.AddRange(
+            new Reminder { DiscordUserId = User, Type = ReminderType.DrugCooldown, SentCount = 1 },
+            new Reminder { DiscordUserId = User, Type = ReminderType.BoosterCooldown, SentCount = 2 },
+            new Reminder { DiscordUserId = User, Type = ReminderType.EnergyFull, SentCount = 3 });
+        await db.SaveChangesAsync();
+
+        await migrator.MigrateAsync();
+
+        var sentCounts = (await _repository.GetDueAsync(User, Now))
+            .OrderBy(reminder => reminder.Type)
+            .Select(reminder => reminder.SentCount);
+        Assert.Equal([1, int.MaxValue, int.MaxValue], sentCounts);
     }
 }
