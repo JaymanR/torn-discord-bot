@@ -3,14 +3,177 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Torn Discord Bot</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Torn Discord Bot - Cooldown, energy and nerve reminders</title>
+  <meta name="description" content="A Discord bot for Torn that sends you a direct message when your drug or booster cooldown ends, or your energy or nerve bar is full.">
+  <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:title" content="Torn Discord Bot">
+  <meta property="og:description" content="Direct-message reminders for your Torn cooldowns, energy and nerve.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jaymanr.github.io/torn-discord-bot/">
+  <meta property="og:image" content="https://jaymanr.github.io/torn-discord-bot/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
-<body class="home">
-  <h1>Torn Discord Bot</h1>
-  <ul>
-    <li><a href="privacy.html">Privacy Policy</a></li>
-    <li><a href="terms.html">Terms &amp; Conditions</a></li>
-  </ul>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/bot.svg" alt="" width="28" height="28">Torn Discord Bot</a>
+      <nav aria-label="Main">
+        <a href="setup.html">Set up</a>
+        <a href="reminders.html">Reminders</a>
+        <a href="keys.html">Your API key</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">A Discord bot for Torn</p>
+          <h1>Stop checking Torn. Let it message you.</h1>
+          <p class="lead">Get a direct message the moment your drug or booster cooldown ends, or your energy or nerve bar is full, with a button straight to the right Torn page.</p>
+          <div class="cta">
+            <a class="btn primary" href="setup.html">Set it up in 3 steps</a>
+            <a class="btn" href="reminders.html">See the reminders</a>
+          </div>
+        </div>
+
+        <figure class="shot" style="margin:0">
+          <div class="dc" role="img" aria-label="A Discord direct message conversation with Torn Discord Bot. It says 'Your energy is full.' with a Gym button, and 'Your nerve is full.' with Crimes and Jail buttons.">
+            <div class="dc-bar" aria-hidden="true"><span class="hash">@</span> Torn Discord Bot</div>
+            <div class="dc-body" aria-hidden="true">
+              <div class="dc-msg">
+                <img class="av" src="assets/bot.svg" alt="">
+                <div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 9:41 AM</span></div>
+                  <div class="text">Your drug cooldown is over.</div>
+                  <div class="dc-btns"><span class="dc-btn link">Items - Drugs</span></div>
+                </div>
+              </div>
+              <div class="dc-msg">
+                <img class="av" src="assets/bot.svg" alt="">
+                <div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 10:12 AM</span></div>
+                  <div class="text">Your energy is full.</div>
+                  <div class="dc-btns"><span class="dc-btn link">Gym</span></div>
+                </div>
+              </div>
+              <div class="dc-msg">
+                <img class="av" src="assets/bot.svg" alt="">
+                <div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 10:40 AM</span></div>
+                  <div class="text">Your nerve is full.</div>
+                  <div class="dc-btns"><span class="dc-btn link">Crimes</span><span class="dc-btn link">Jail</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </div>
+
+    <section class="soft" id="start">
+      <div class="wrap">
+        <h2>Up and running in three steps</h2>
+        <p class="sub">No website to sign up for and nothing to install. It all happens in Discord.</p>
+        <div class="grid cols-3">
+          <div class="card">
+            <span class="step-num">1</span>
+            <h3>Create a key</h3>
+            <p>One click opens Torn's key form, pre-filled to ask only for your cooldowns and bars. A Minimal Access key works too.</p>
+          </div>
+          <div class="card">
+            <span class="step-num">2</span>
+            <h3>Run <code>/register</code></h3>
+            <p>Paste the key into the private form. The bot checks it with Torn before saving it.</p>
+          </div>
+          <div class="card">
+            <span class="step-num">3</span>
+            <h3>Run <code>/reminders</code></h3>
+            <p>Tick the reminders you want and submit. You'll get a direct message confirming they're on.</p>
+          </div>
+        </div>
+        <p style="margin-top:1.25rem"><a href="setup.html"><strong>Follow the step-by-step guide &rarr;</strong></a></p>
+      </div>
+    </section>
+
+    <section id="reminders">
+      <div class="wrap">
+        <h2>Four reminders, any combination</h2>
+        <p class="sub">All of them are off until you turn them on. Each message comes with a button that opens the matching Torn page.</p>
+        <div class="grid cols-2">
+          <div class="card">
+            <h3>Drug cooldown</h3>
+            <p>A message when your drug cooldown ends.</p>
+            <div class="tags"><span class="tag">Button: Items - Drugs</span></div>
+          </div>
+          <div class="card">
+            <h3>Booster cooldown</h3>
+            <p>A message when your booster cooldown ends.</p>
+            <div class="tags"><span class="tag">Button: Items</span></div>
+          </div>
+          <div class="card">
+            <h3>Energy full</h3>
+            <p>A message when your energy bar is full. If you're stacking energy above 150, it stays quiet.</p>
+            <div class="tags"><span class="tag">Button: Gym</span></div>
+          </div>
+          <div class="card">
+            <h3>Nerve full</h3>
+            <p>A message when your nerve bar is full.</p>
+            <div class="tags"><span class="tag">Buttons: Crimes, Jail</span></div>
+          </div>
+        </div>
+        <p style="margin-top:1.25rem"><a href="reminders.html"><strong>Try the reminder form and see every message &rarr;</strong></a></p>
+      </div>
+    </section>
+
+    <section class="soft" id="commands">
+      <div class="wrap">
+        <h2>Four commands</h2>
+        <p class="sub">The bot's replies to these commands are visible only to you.</p>
+        <div class="card" style="padding:0.5rem 0.75rem">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Command</th><th>What it does</th><th>Guide</th></tr></thead>
+              <tbody>
+                <tr><td><code>/register</code></td><td>Links your Torn API key. Run it again to replace the key.</td><td><a href="setup.html">Set up</a></td></tr>
+                <tr><td><code>/reminders</code></td><td>Opens a form to turn reminders on or off.</td><td><a href="reminders.html">Reminders</a></td></tr>
+                <tr><td><code>/verify-key</code></td><td>Checks your saved key and, if it works, resumes your reminders.</td><td><a href="keys.html#verify">Your API key</a></td></tr>
+                <tr><td><code>/forget</code></td><td>Deletes your stored API key and your reminder settings.</td><td><a href="keys.html#forget">Your API key</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap">
+        <h2>Your key stays yours</h2>
+        <div class="grid cols-3" style="margin-top:1.25rem">
+          <div class="card"><h3>Encrypted</h3><p>Your key is encrypted with AES-256-GCM before it's stored, and tied to your Discord account.</p></div>
+          <div class="card"><h3>Never logged</h3><p>It's sent to Torn in a request header and isn't written to the logs.</p></div>
+          <div class="card"><h3>Delete any time</h3><p><code>/forget</code> removes it from the bot's database. You can also revoke it in your Torn API settings.</p></div>
+        </div>
+        <p style="margin-top:1.25rem">Read the <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>, or <a href="how-it-works.html#security">see how keys are handled</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">Source on GitHub</a>
+      </div>
+      <p>An unofficial, community-made tool. It isn't affiliated with or endorsed by Torn or Discord. Screens on this site are illustrations of the bot's real messages.</p>
+    </div>
+  </footer>
 </body>
 </html>

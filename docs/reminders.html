@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose your reminders - Torn Discord Bot</title>
+  <meta name="description" content="Turn on drug, booster, energy and nerve reminders with /reminders, try the form, and see exactly what each message looks like.">
+  <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/bot.svg" alt="" width="28" height="28">Torn Discord Bot</a>
+      <nav aria-label="Main">
+        <a href="setup.html">Set up</a>
+        <a href="reminders.html" aria-current="page">Reminders</a>
+        <a href="keys.html">Your API key</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap read">
+      <div class="page-head">
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 2 of 3</p>
+        <h1>Choose your reminders</h1>
+        <p class="lead">Pick which timers the bot watches, and see what you'll receive.</p>
+        <div class="toc">
+          <strong>On this page</strong>
+          <ol>
+            <li><a href="#form">Open the form with <code>/reminders</code></a></li>
+            <li><a href="#messages">What each reminder looks like</a></li>
+            <li><a href="#followups">Follow-up messages</a></li>
+            <li><a href="#change">Change or turn off a reminder</a></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <p><strong>Before you start:</strong> you need to have <a href="setup.html">registered your key</a>. If you haven't, <code>/reminders</code> tells you privately: <em>"Link your Torn API key with <code>/register</code> first, then run <code>/reminders</code>."</em></p>
+      </div>
+
+      <ol class="steps">
+        <li id="form">
+          <h2>Open the form with <code>/reminders</code></h2>
+          <p>Run <code>/reminders</code>. A form opens with a checkbox for each reminder. Reminders that are already on come pre-ticked, so you always see your current choices. Tick the ones you want and press <strong>Submit</strong>.</p>
+          <p><strong>Try it.</strong> This form works the same way as the real one. It starts with <em>Energy full</em> already on, as if you'd set that up before. Change the ticks, submit, and see the reply you'd get.</p>
+
+          <div class="dc" data-demo="reminders" data-before="EnergyFull">
+            <div class="dc-modal-wrap">
+              <form class="dc-modal live" aria-label="Choose your reminders (demo)">
+                <div class="m-head">Choose your reminders</div>
+                <div class="m-body">
+                  <fieldset>
+                    <legend class="l">Reminders</legend>
+                    <p class="hint">They're sent to you in a direct message.</p>
+                    <div class="dc-checks">
+                      <label class="dc-check"><input type="checkbox" value="DrugCooldown"><span><span class="t">Drug cooldown</span><span class="d">Messages you when your drug cooldown ends</span></span></label>
+                      <label class="dc-check"><input type="checkbox" value="BoosterCooldown"><span><span class="t">Booster cooldown</span><span class="d">Messages you when your booster cooldown ends</span></span></label>
+                      <label class="dc-check"><input type="checkbox" value="EnergyFull"><span><span class="t">Energy full</span><span class="d">Messages you when your energy is full</span></span></label>
+                      <label class="dc-check"><input type="checkbox" value="NerveFull"><span><span class="t">Nerve full</span><span class="d">Messages you when your nerve is full</span></span></label>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="m-foot"><span class="cancel">Cancel</span><button class="submit" type="submit">Submit</button></div>
+              </form>
+            </div>
+            <div class="dc-body demo-out" hidden aria-live="polite"></div>
+          </div>
+          <p class="demo-note">This is a demo. Nothing is saved or sent, and reloading the page resets it.</p>
+
+          <p>After you submit, the bot replies privately with what changed: <strong>Turned on</strong>, <strong>Turned off</strong> and <strong>Still on</strong>. For any reminder you just turned on, it also sends you a direct message naming it. That message doubles as a check that the bot can reach you.</p>
+
+          <div class="callout warn">
+            <p>If the bot can't send that message, the private reply adds a warning to allow direct messages from server members in the server's privacy settings. See <a href="setup.html#dms">Allow direct messages</a>.</p>
+            <p>If your key can't read your energy and nerve bars, you'll also be told: <em>"Your API key can't read your energy or nerve bars. Create a Minimal Access key, then run <code>/register</code> again."</em></p>
+          </div>
+        </li>
+
+        <li id="messages">
+          <h2>What each reminder looks like</h2>
+          <p>Every reminder is a direct message with buttons that open the matching Torn page, so the next step is one tap away.</p>
+
+          <div class="shots">
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Direct message: 'Your drug cooldown is over.' with an Items - Drugs button.">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">9:41 AM</span></div>
+                    <div class="text">Your drug cooldown is over.</div>
+                    <div class="dc-btns"><span class="dc-btn link">Items - Drugs</span></div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption><strong>Drug cooldown</strong> opens your drug items.</figcaption>
+            </figure>
+
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Direct message: 'Your booster cooldown is over.' with an Items button.">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">9:52 AM</span></div>
+                    <div class="text">Your booster cooldown is over.</div>
+                    <div class="dc-btns"><span class="dc-btn link">Items</span></div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption><strong>Booster cooldown</strong> opens your items.</figcaption>
+            </figure>
+
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Direct message: 'Your energy is full.' with a Gym button.">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">10:12 AM</span></div>
+                    <div class="text">Your energy is full.</div>
+                    <div class="dc-btns"><span class="dc-btn link">Gym</span></div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption><strong>Energy full</strong> opens the gym.</figcaption>
+            </figure>
+
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Direct message: 'Your nerve is full.' with Crimes and Jail buttons.">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">10:40 AM</span></div>
+                    <div class="text">Your nerve is full.</div>
+                    <div class="dc-btns"><span class="dc-btn link">Crimes</span><span class="dc-btn link">Jail</span></div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption><strong>Nerve full</strong> offers crimes or jail, the two places nerve is spent.</figcaption>
+            </figure>
+          </div>
+
+          <h3>When does a reminder start?</h3>
+          <ul>
+            <li>All reminders are off until you turn them on.</li>
+            <li>A reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below full.</li>
+            <li>If you turn one on when there's nothing to wait for, for example your energy is already full, you get nothing until the next time. Spend some energy and the countdown begins.</li>
+          </ul>
+        </li>
+
+        <li id="followups">
+          <h2>Follow-up messages</h2>
+          <p>If you don't act on a reminder, the bot nudges you up to two more times, then stops:</p>
+          <ol class="timeline">
+            <li><span class="when">1. Ready</span><span>The cooldown ends, or the bar is full.</span></li>
+            <li><span class="when">2. +15 minutes</span><span>Another message, 15 minutes after the first.</span></li>
+            <li><span class="when">3. +8 hours</span><span>A last one, 8 hours after the second.</span></li>
+          </ol>
+          <p>Starting a new cooldown of the same kind, or spending from the same bar, stops the follow-ups and begins the cycle again.</p>
+
+          <div class="callout">
+            <p><strong>Stacking energy?</strong> Energy above 150 counts as stacking, so energy messages pause while you're above it. Once your energy is 150 or less again, they start over from the first message as soon as your energy is full.</p>
+          </div>
+        </li>
+
+        <li id="change">
+          <h2>Change or turn off a reminder</h2>
+          <p>Run <code>/reminders</code> again at any time. Untick a reminder and submit to turn it off, or tick a new one to turn it on. The reply lists what changed, and a submit with no changes says so: <em>"No changes."</em></p>
+          <p>To stop everything and remove your key too, use <code>/forget</code>. See <a href="keys.html#forget">Your API key</a>.</p>
+        </li>
+      </ol>
+
+      <div class="next">
+        <a href="setup.html">&larr; Set up the bot</a>
+        <a href="keys.html"><strong>Next: keep your key healthy &rarr;</strong></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">Source on GitHub</a>
+      </div>
+      <p>An unofficial, community-made tool. It isn't affiliated with or endorsed by Torn or Discord. Screens on this site are illustrations of the bot's real messages.</p>
+    </div>
+  </footer>
+
+  <script src="site.js" defer></script>
+</body>
+</html>
