@@ -13,6 +13,7 @@ using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions.Startup;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
+using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Tests;
@@ -148,7 +149,8 @@ public sealed class StartupTests : IDisposable
     /// <summary>Discards messages.</summary>
     private sealed class SilentSender : IMessageSenderService
     {
-        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message) => Task.FromResult(true);
+        public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
+            IReadOnlyList<MessageLink>? links = null) => Task.FromResult(true);
 
         public Task SendMessageInChannelAsync(ulong channelId, string message) => Task.CompletedTask;
     }
