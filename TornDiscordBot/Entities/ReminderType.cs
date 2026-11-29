@@ -8,5 +8,8 @@ public enum ReminderType
     DrugCooldown = 1,
 
     /// <summary>The reminder for when the booster cooldown ends.</summary>
-    BoosterCooldown = 2
+    BoosterCooldown = 2,
+
+    /// <summary>The reminder for when the energy bar is full.</summary>
+    EnergyFull = 3
 }

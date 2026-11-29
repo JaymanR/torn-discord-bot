@@ -13,7 +13,7 @@ using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions.Startup;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
-using TornDiscordBot.Models;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Tests;
 

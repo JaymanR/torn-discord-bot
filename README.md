@@ -1,13 +1,13 @@
 # Torn Discord Bot
 
 A Discord bot for [Torn](https://www.torn.com), a text-based online role-playing game. It sends players a direct
-message when an in-game drug or booster cooldown ends. Link your Torn API key, pick your reminders, and the bot does
-the checking.
+message when in-game cooldown timers end, or when their energy is full. Link your Torn API key, pick
+your reminders, and the bot does the checking.
 
 ## Getting started
 
-1. Create a custom key in your
-   [Torn API settings](https://www.torn.com/preferences.php#tab=api). Give it minimal access.
+1. Create a Minimal Access key in your
+   [Torn API settings](https://www.torn.com/preferences.php#tab=api).
 2. Run `/register` and paste the key into the form that opens.
 3. Run `/reminders` and select the reminders you want.
 
@@ -30,27 +30,31 @@ The bot's replies to these commands are visible only to you.
 |---|---|
 | Drug cooldown | When your drug cooldown ends |
 | Booster cooldown | When your booster cooldown ends |
+| Energy full | When your energy bar is full |
 
-You can turn on either one or both. Each has its own messages and follow-ups.
+You can turn on any combination. Each has its own messages and follow-ups.
 
 ### How they work
 
 - Reminders are off until you turn them on.
 - When you save a selection with at least one reminder on, the bot sends a direct message to check that it can
   reach you.
-- A reminder starts with a cooldown the bot has seen running. Turning one on while that cooldown isn't running
-  sends nothing until your next one ends.
-- If you don't start a new cooldown, you get up to three messages:
-  1. when the cooldown ends
+- A reminder starts once the bot has seen something to wait for: a cooldown running, or energy below full. Turning
+  one on when there's nothing to wait for sends nothing until the next time.
+- If you don't start a new cooldown or spend energy, you get up to three messages:
+  1. when the cooldown ends or your energy is full
   2. 15 minutes after the first
   3. 8 hours after the second
-- Starting a new cooldown of the same kind stops the follow-ups and begins the cycle again.
+- Starting a new cooldown of the same kind, or spending energy, stops the follow-ups and begins the cycle again.
+- Energy above 150 counts as stacking, so energy messages pause. Once your energy is 150 or less again, they start
+  over from the first message as soon as your energy is full.
 
 ### Timing
 
-The bot checks for due reminders once a minute. While a cooldown is running, its reminder isn't due again until
-the cooldown is expected to end. Otherwise it's checked every 5 minutes, so a new cooldown can take that long to
-be noticed.
+The bot checks for due reminders once a minute. While there's time left on a cooldown or until your energy is full,
+that reminder isn't due again until the time is expected to run out. If an item refills your energy early, the
+reminder still waits for the original time. Otherwise a reminder is checked every 5 minutes, so a new cooldown or
+spent energy can take that long to be noticed.
 
 If something goes wrong, the bot tries again later:
 
