@@ -16,7 +16,7 @@ public sealed class ReminderService(
     TimeProvider time,
     ILogger<ReminderService> logger) : IReminderService
 {
-    /// <summary>A user with more energy than this is assumend to be stacking, so is holding it on purpose.</summary>
+    /// <summary>A user with more energy than this is assumed to be stacking, so is holding it on purpose.</summary>
     private const int StackingThreshold = 150;
 
     private const string DrugCooldownMessage =
@@ -73,7 +73,7 @@ public sealed class ReminderService(
             countdowns[ReminderType.BoosterCooldown] = new ReminderCountdown(result.KeyStatus, result.Cooldowns?.Booster);
         }
 
-        if (dueReminders.All(r => r.Type != ReminderType.EnergyFull)) return countdowns;
+        if (dueReminders.Any(r => r.Type == ReminderType.EnergyFull))
         {
             var result = await torn.GetBarsAsync(apiKey);
             countdowns[ReminderType.EnergyFull] = new ReminderCountdown(result.KeyStatus, result.Bars?.EnergyFullIn,

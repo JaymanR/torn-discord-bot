@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
-using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 using TornDiscordBot.Security;
 using TornDiscordBot.Services.Reminders;

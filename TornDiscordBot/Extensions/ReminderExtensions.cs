@@ -1,5 +1,4 @@
 using TornDiscordBot.Entities;
-using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Extensions;

@@ -4,7 +4,6 @@ using TornDiscordBot.Builders;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.Reminders;
-using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Commands;

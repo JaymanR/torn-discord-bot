@@ -1,4 +1,3 @@
-using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Interfaces;

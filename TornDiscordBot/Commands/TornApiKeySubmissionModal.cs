@@ -4,7 +4,6 @@ using NetCord;
 using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Interfaces;
-using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Commands;

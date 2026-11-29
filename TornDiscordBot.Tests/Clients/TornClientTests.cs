@@ -1,7 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using TornDiscordBot.Clients;
-using TornDiscordBot.Models;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Tests.Clients;
