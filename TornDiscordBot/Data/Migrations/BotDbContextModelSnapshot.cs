@@ -17,6 +17,28 @@ namespace TornDiscordBot.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("TornDiscordBot.Entities.DailyReport", b =>
+                {
+                    b.Property<long>("DiscordUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsReportPending")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LatestSnapshot")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("NextCheckAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PreviousSnapshot")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("DiscordUserId");
+
+                    b.ToTable("DailyReports");
+                });
+
             modelBuilder.Entity("TornDiscordBot.Entities.QuietPeriod", b =>
                 {
                     b.Property<long>("DiscordUserId")
@@ -52,6 +74,9 @@ namespace TornDiscordBot.Data.Migrations
                     b.Property<byte[]>("EncryptedTornApiKey")
                         .IsRequired()
                         .HasColumnType("BLOB");
+
+                    b.Property<bool>("IsDailyReportDetailed")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("RejectedKeyWarningSent")
                         .HasColumnType("INTEGER");
@@ -93,6 +118,15 @@ namespace TornDiscordBot.Data.Migrations
                     b.HasKey("DiscordUserId", "Type");
 
                     b.ToTable("Reminders");
+                });
+
+            modelBuilder.Entity("TornDiscordBot.Entities.DailyReport", b =>
+                {
+                    b.HasOne("TornDiscordBot.Entities.RegisteredUser", null)
+                        .WithOne()
+                        .HasForeignKey("TornDiscordBot.Entities.DailyReport", "DiscordUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TornDiscordBot.Entities.QuietPeriod", b =>

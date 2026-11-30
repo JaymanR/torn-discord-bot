@@ -34,6 +34,16 @@ public sealed class KeyVerificationReplyBuilderTests
     }
 
     [Fact]
+    public void Create_WarnsWhenTheKeyCannotReadTheDailyReportStats()
+    {
+        var verification = new KeyVerificationResult(TornKeyStatus.Valid, IsMissingStatsAccess: true);
+
+        var reply = KeyVerificationReplyBuilder.Create(verification);
+
+        Assert.Equal(DailyReportBuilder.MissingStatsAccessWarning, Assert.Single(reply.Warnings));
+    }
+
+    [Fact]
     public void Create_AddsTheBarsWarning_WhenAWorkingKeyCannotReadThem()
     {
         var verification = new KeyVerificationResult(TornKeyStatus.Valid, IsMissingBarsAccess: true);

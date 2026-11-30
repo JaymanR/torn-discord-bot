@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NetCord.Rest;
 using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
@@ -998,6 +999,9 @@ public sealed class ReminderServiceTests : IAsyncLifetime
             return Task.FromResult(new BarsResult(TornKeyStatus.Valid, bars));
         }
 
+        public Task<PersonalStatsResult> GetPersonalStatsAsync(string apiKey) =>
+            throw new NotSupportedException("Reminders don't use personal stats.");
+
         private TimeSpan Remaining(DateTimeOffset endsAt) =>
             endsAt > clock.Now ? endsAt - clock.Now : TimeSpan.Zero;
     }
@@ -1027,6 +1031,10 @@ public sealed class ReminderServiceTests : IAsyncLifetime
             Actions.Add(action);
             return Task.FromResult(true);
         }
+
+        public Task<bool> TrySendDirectComponentsAsync(ulong userId,
+            IReadOnlyList<IMessageComponentProperties> components) =>
+            throw new NotSupportedException("Reminders are plain messages.");
 
         public Task SendMessageInChannelAsync(ulong channelId, string message) =>
             throw new NotSupportedException("Reminders are sent by direct message.");

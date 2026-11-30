@@ -15,25 +15,36 @@ public class MessageSenderService(RestClient client) : IMessageSenderService
     private const int NoMutualServer = 50278;
 
     /// <inheritdoc />
-    public async Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
-        IReadOnlyList<MessageLink>? links = null, MessageAction? action = null)
+    public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
+        IReadOnlyList<MessageLink>? links = null, MessageAction? action = null) =>
+        TrySendToUserAsync(userId, CreateMessage(message, links, action));
+
+    /// <inheritdoc />
+    public Task<bool> TrySendDirectComponentsAsync(ulong userId,
+        IReadOnlyList<IMessageComponentProperties> components) =>
+        TrySendToUserAsync(userId,
+            new MessageProperties { Components = components, Flags = MessageFlags.IsComponentsV2 });
+
+    /// <inheritdoc />
+    public Task SendMessageInChannelAsync(ulong channelId, string message)
+    {
+        return client.SendMessageAsync(channelId, new MessageProperties { Content = message });
+    }
+
+    /// <summary>Sends a message to a user's direct message channel.</summary>
+    /// <returns><see langword="false"/> if Discord doesn't let the bot message the user.</returns>
+    private async Task<bool> TrySendToUserAsync(ulong userId, MessageProperties message)
     {
         try
         {
             var channel = await client.GetDMChannelAsync(userId);
-            await client.SendMessageAsync(channel.Id, CreateMessage(message, links, action));
+            await client.SendMessageAsync(channel.Id, message);
             return true;
         }
         catch (RestException ex) when (ex.Error?.Code is CannotMessageUser or NoMutualServer)
         {
             return false;
         }
-    }
-
-    /// <inheritdoc />
-    public Task SendMessageInChannelAsync(ulong channelId, string message)
-    {
-        return client.SendMessageAsync(channelId, new MessageProperties { Content = message });
     }
 
     /// <summary>Creates a message with a row of buttons, if there are any.</summary>

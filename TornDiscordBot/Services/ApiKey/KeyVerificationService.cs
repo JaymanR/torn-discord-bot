@@ -1,6 +1,7 @@
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.ApiKey;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.ApiKey;
 
@@ -10,6 +11,7 @@ namespace TornDiscordBot.Services.ApiKey;
 public sealed class KeyVerificationService(
     IRegisteredUserRepository users,
     IReminderRepository reminders,
+    IDailyReportRepository dailyReports,
     ITornClient torn,
     IKeyWarningService keyWarnings) : IKeyVerificationService
 {
@@ -26,6 +28,7 @@ public sealed class KeyVerificationService(
 
         await keyWarnings.ReportKeyStatusAsync(discordUserId, keyStatus);
         await reminders.MakeDueAsync(discordUserId);
+        await dailyReports.MakeDueAsync(discordUserId);
 
         var enabled = await reminders.GetEnabledTypesAsync(discordUserId);
 
@@ -33,7 +36,8 @@ public sealed class KeyVerificationService(
             keyStatus,
             IsResumingReminders: wasWarned && enabled.Count > 0,
             IsMissingBarsAccess: await IsMissingBarsAccessAsync(discordUserId, enabled),
-            IsMissingCompanyAccess: await IsMissingCompanyAccessAsync(discordUserId, enabled));
+            IsMissingCompanyAccess: await IsMissingCompanyAccessAsync(discordUserId, enabled),
+            IsMissingStatsAccess: await IsMissingStatsAccessAsync(discordUserId));
     }
 
     /// <inheritdoc />
@@ -66,5 +70,16 @@ public sealed class KeyVerificationService(
 
         return apiKey is not null &&
                (await torn.GetCompanyAddictionAsync(apiKey)).TornKeyStatus == TornKeyStatus.AccessLevelTooLow;
+    }
+
+    /// <summary>Checks whether the daily report is on while the user's key can't read all of its stats.</summary>
+    /// <returns><see langword="true"/> only if Torn shows that the key's access is too low.</returns>
+    private async Task<bool> IsMissingStatsAccessAsync(ulong discordUserId)
+    {
+        if (!await dailyReports.IsOnAsync(discordUserId)) return false;
+
+        var apiKey = await users.GetTornApiKeyAsync(discordUserId);
+
+        return apiKey is not null && (await torn.GetPersonalStatsAsync(apiKey)).IsMissingAccess;
     }
 }

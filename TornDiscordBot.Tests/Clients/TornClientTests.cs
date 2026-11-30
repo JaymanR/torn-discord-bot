@@ -112,6 +112,46 @@ public class TornClientTests
         Assert.Null(result.Bars);
     }
 
+    [Fact]
+    public async Task GetPersonalStatsAsync_ReadsOnlyTheStatsTheReportUses()
+    {
+        var handler = new FakeHandler("""
+            {"personalstats":{"networth":{"total":5000000000,"loans":-250,"unknown":1},
+                              "drugs":{"xanax":12},"crimes":{"offenses":{"total":40},"version":"new crimes"},
+                              "finishing_hits":{"pistols":3}}}
+            """);
+
+        var result = await CreateClient(handler).GetPersonalStatsAsync(Key);
+
+        Assert.Equal("https://api.torn.com/v2/user/personalstats?cat=all", handler.Request?.RequestUri?.ToString());
+        Assert.Equal(Key, handler.Request?.Headers.Authorization?.Parameter);
+        Assert.Equal(TornKeyStatus.Valid, result.TornKeyStatus);
+        Assert.Equal(
+            new Dictionary<string, long>
+            {
+                [PersonalStats.Networth] = 5_000_000_000,
+                ["networth.loans"] = -250,
+                [PersonalStats.Xanax] = 12,
+                [PersonalStats.Offenses] = 40
+            },
+            result.Stats);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", TornKeyStatus.Valid)]
+    [InlineData("""{"personalstats":{}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"personalstats":[]}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"personalstats":{"drugs":{"xanax":"many"}}}""", TornKeyStatus.Unavailable)]
+    public async Task GetPersonalStatsAsync_ReturnsNoStats_WhenTornDoesNotSendThem(string body, TornKeyStatus expected)
+    {
+        var result = await CreateClient(new FakeHandler(body)).GetPersonalStatsAsync(Key);
+
+        Assert.Equal(expected, result.TornKeyStatus);
+        Assert.Null(result.Stats);
+    }
+
     private const string InCompanyJson = """{"info":{"user":{"id":7,"faction_id":null,"company_id":99}}}""";
 
     [Fact]

@@ -1,3 +1,4 @@
+using NetCord.Rest;
 using TornDiscordBot.Models;
 
 namespace TornDiscordBot.Interfaces;
@@ -18,6 +19,16 @@ public interface IMessageSenderService
     /// </returns>
     public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
         IReadOnlyList<MessageLink>? links = null, MessageAction? action = null);
+
+    /// <summary>Sends a user a direct message laid out with components.</summary>
+    /// <param name="userId">The ID of the Discord user.</param>
+    /// <param name="components">What the message is made of.</param>
+    /// <returns>
+    /// <see langword="false"/> if Discord doesn't let the bot message this user, for example because they block direct
+    /// messages. Other failures throw.
+    /// </returns>
+    public Task<bool> TrySendDirectComponentsAsync(ulong userId,
+        IReadOnlyList<IMessageComponentProperties> components);
     
     /// <summary>Sends a text message to a channel.</summary>
     /// <param name="channelId">The ID of the target channel.</param>

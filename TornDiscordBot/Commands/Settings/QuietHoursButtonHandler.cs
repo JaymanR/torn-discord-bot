@@ -2,6 +2,7 @@ using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 
 namespace TornDiscordBot.Commands.Settings;
@@ -10,6 +11,7 @@ namespace TornDiscordBot.Commands.Settings;
 public class QuietHoursButtonHandler(
     IRegisteredUserRepository users,
     IQuietHoursRepository quietHours,
+    IDailyReportRepository dailyReports,
     TimeProvider time) : ComponentInteractionModule<ButtonInteractionContext>
 {
     /// <summary>
@@ -54,7 +56,9 @@ public class QuietHoursButtonHandler(
 
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
 
+        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+
         await RespondAsync(SettingsPanelBuilder.CreateUpdate(
-            snooze, quiet, threshold, time.GetUtcNow(), "There are no quiet hours to clear."));
+            snooze, quiet, threshold, dailyReport, time.GetUtcNow(), "There are no quiet hours to clear."));
     }
 }

@@ -18,6 +18,7 @@ builder.AddRegistrationDependencies();
 builder.AddTornClient();
 builder.AddMessagingService();
 builder.AddReminderService();
+builder.AddDailyReportService();
 
 builder.Services
     .AddDiscordGateway(options => options.Token = token)
@@ -31,5 +32,6 @@ await host.MigrateDatabaseAsync();
 
 host.MapRegistrationModules();
 host.MapReminderModules();
+host.MapDailyReportModules();
 
 await host.RunAsync();

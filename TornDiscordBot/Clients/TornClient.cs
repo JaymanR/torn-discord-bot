@@ -44,6 +44,14 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
             : new CompanyAddictionResult(keyStatus, Points: employee.Addiction ?? 0);
     }
 
+    /// <inheritdoc />
+    public async Task<PersonalStatsResult> GetPersonalStatsAsync(string apiKey)
+    {
+        var (keyStatus, stats) = await GetDataAsync(
+            apiKey, "user/personalstats?cat=all", "personalstats", ReadPersonalStats);
+        return new PersonalStatsResult(keyStatus, stats);
+    }
+
     /// <summary>Requests one kind of data about the key's owner.</summary>
     /// <param name="apiKey">The owner's Torn API key.</param>
     /// <param name="selection">The name of the data, used in the address and as the response's property.</param>
@@ -159,6 +167,35 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
                 EnergyFullIn: TimeSpan.FromSeconds(energyFullTime.GetInt32()),
                 NerveFullIn: TimeSpan.FromSeconds(nerveFullTime.GetInt32()))
             : null;
+
+    /// <summary>
+    /// Reads whichever of the <see cref="PersonalStats"/>s are present, or returns <see langword="null"/> if none are.
+    /// </summary>
+    private static Dictionary<string, long>? ReadPersonalStats(JsonElement personalStats)
+    {
+        var stats = new Dictionary<string, long>();
+
+        foreach (var path in PersonalStats.All)
+        {
+            if (ReadNumber(personalStats, path) is { } value)
+                stats[path] = value;
+        }
+
+        return stats.Count > 0 ? stats : null;
+    }
+
+    /// <summary>Reads the whole number at a dotted path, if there is one.</summary>
+    /// <returns>The number, or <see langword="null"/> if there isn't one.</returns>
+    private static long? ReadNumber(JsonElement element, string path)
+    {
+        foreach (var name in path.Split('.'))
+        {
+            if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out element))
+                return null;
+        }
+
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt64(out var number) ? number : null;
+    }
 
     /// <summary>The player a key belongs to, and the company they work for if they have one.</summary>
     private sealed record KeyOwner(long UserId, long? CompanyId);

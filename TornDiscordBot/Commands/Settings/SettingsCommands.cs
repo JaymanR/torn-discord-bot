@@ -2,19 +2,23 @@ using NetCord.Rest;
 using NetCord.Services.ApplicationCommands;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 
 namespace TornDiscordBot.Commands.Settings;
 
 /// <summary>Slash command for seeing and changing settings.</summary>
-public class SettingsCommands(IRegisteredUserRepository users, IQuietHoursRepository quietHours, TimeProvider time)
-    : ApplicationCommandModule<ApplicationCommandContext>
+public class SettingsCommands(
+    IRegisteredUserRepository users,
+    IQuietHoursRepository quietHours,
+    IDailyReportRepository dailyReports,
+    TimeProvider time) : ApplicationCommandModule<ApplicationCommandContext>
 {
     /// <summary>
     /// Privately shows the user their settings, with buttons to change them. A user who isn't registered is told to
     /// register first.
     /// </summary>
-    [SlashCommand("settings", "Change how your reminders behave")]
+    [SlashCommand("settings", "Change your reminder and daily report settings")]
     public async Task SettingsAsync()
     {
         if (!await users.IsRegisteredAsync(Context.User.Id))
@@ -27,7 +31,8 @@ public class SettingsCommands(IRegisteredUserRepository users, IQuietHoursReposi
 
         var quiet = await quietHours.GetAsync(Context.User.Id);
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
-        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, threshold, time.GetUtcNow());
+        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, threshold, dailyReport, time.GetUtcNow());
 
         await RespondAsync(InteractionCallback.Message(panel));
     }

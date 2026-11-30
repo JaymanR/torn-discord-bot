@@ -13,6 +13,12 @@ public sealed class KeyWarningService(
     IMessageSenderService messages,
     TimeProvider time) : IKeyWarningService
 {
+    /// <summary>
+    /// Lets one report be handled at a time, as the reminders and the daily report could otherwise both find that a
+    /// warning is unsent and each send it.
+    /// </summary>
+    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+
     /// <inheritdoc />
     public async Task ReportKeyStatusAsync(ulong discordUserId, TornKeyStatus tornKeyStatus)
     {
@@ -23,7 +29,7 @@ public sealed class KeyWarningService(
                 break;
             case TornKeyStatus.Invalid when !await users.IsRejectedKeyWarningSentAsync(discordUserId)
                                             && !await IsQuietAsync(discordUserId):
-                await SendWarningAsync(discordUserId);
+                await SendWarningOnceAsync(discordUserId);
                 break;
             default:
                 break;
@@ -33,6 +39,22 @@ public sealed class KeyWarningService(
     /// <summary>Checks whether it's the user's quiet hours now.</summary>
     private async Task<bool> IsQuietAsync(ulong discordUserId) =>
         (await quietHours.GetAsync(discordUserId)).EndsAt(time.GetUtcNow()) is not null;
+
+    /// <summary>Sends the warning, unless another caller has just sent it.</summary>
+    private async Task SendWarningOnceAsync(ulong discordUserId)
+    {
+        await OneAtATime.WaitAsync();
+
+        try
+        {
+            if (!await users.IsRejectedKeyWarningSentAsync(discordUserId))
+                await SendWarningAsync(discordUserId);
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
+    }
 
     /// <summary>
     /// Sends the warning and records it. One that can't be delivered isn't recorded, so it's tried again later.

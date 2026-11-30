@@ -3,6 +3,7 @@ using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.Reminders;
 
@@ -12,6 +13,7 @@ namespace TornDiscordBot.Commands.Settings;
 public class SnoozeFormSubmissionModal(
     IRegisteredUserRepository users,
     IQuietHoursRepository quietHours,
+    IDailyReportRepository dailyReports,
     TimeProvider time) : ComponentInteractionModule<ModalInteractionContext>
 {
     /// <summary>
@@ -38,7 +40,10 @@ public class SnoozeFormSubmissionModal(
 
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
 
-        await RespondAsync(SettingsPanelBuilder.CreateUpdate(after, quiet, threshold, time.GetUtcNow(), notice));
+        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+
+        await RespondAsync(SettingsPanelBuilder.CreateUpdate(
+            after, quiet, threshold, dailyReport, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the number selected in one of the form's choices.</summary>

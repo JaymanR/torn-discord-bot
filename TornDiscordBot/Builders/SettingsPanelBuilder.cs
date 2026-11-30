@@ -1,5 +1,7 @@
 using NetCord;
 using NetCord.Rest;
+using TornDiscordBot.Models;
+using TornDiscordBot.Models.DailyReports;
 using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Builders;
@@ -19,15 +21,26 @@ public static class SettingsPanelBuilder
     /// <summary>The ID Discord sends back when the user presses the button that changes the threshold.</summary>
     public const string ChangeAddictionThresholdButtonId = "change-addiction-threshold";
 
+    /// <summary>The ID Discord sends back when the user presses the button that turns the daily report on.</summary>
+    public const string TurnOnDailyReportButtonId = "daily-report-on";
+
+    /// <summary>The ID Discord sends back when the user presses the button that turns the daily report off.</summary>
+    public const string TurnOffDailyReportButtonId = "daily-report-off";
+
+    /// <summary>The ID Discord sends back when the user presses the button that changes the report's detail.</summary>
+    public const string ChangeDailyReportDetailButtonId = "change-daily-report-detail";
+
     /// <summary>Creates a reply holding the panel, which only the user can see.</summary>
     /// <param name="snooze">How the user's reminders repeat.</param>
     /// <param name="quietHours">When the user's reminders are held.</param>
     /// <param name="addictionThreshold">The company addiction at which the user is told about it.</param>
+    /// <param name="dailyReport">What the user has chosen about the daily report.</param>
     /// <param name="now">The current time.</param>
     public static InteractionMessageProperties CreateReply(
-        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DateTimeOffset now) => new()
+        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DailyReportSettings dailyReport,
+        DateTimeOffset now) => new()
     {
-        Components = CreateComponents(snooze, quietHours, addictionThreshold, now),
+        Components = CreateComponents(snooze, quietHours, addictionThreshold, dailyReport, now),
         Flags = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2
     };
 
@@ -35,15 +48,23 @@ public static class SettingsPanelBuilder
     /// <param name="snooze">How the user's reminders repeat.</param>
     /// <param name="quietHours">When the user's reminders are held.</param>
     /// <param name="addictionThreshold">The company addiction at which the user is told about it.</param>
+    /// <param name="dailyReport">What the user has chosen about the daily report.</param>
     /// <param name="now">The current time.</param>
     /// <param name="notice">A line to show under the settings, such as what has just changed.</param>
     public static InteractionCallbackProperties<MessageOptions> CreateUpdate(
-        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DateTimeOffset now, string notice) =>
-        InteractionCallback.ModifyMessage(panel =>
-        {
-            panel.Components = CreateComponents(snooze, quietHours, addictionThreshold, now, notice);
-            panel.Flags = MessageFlags.IsComponentsV2;
-        });
+        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DailyReportSettings dailyReport,
+        DateTimeOffset now, string notice) =>
+        InteractionCallback.ModifyMessage(panel => Fill(panel,
+            CreateComponents(snooze, quietHours, addictionThreshold, dailyReport, now, notice)));
+
+    /// <summary>Puts the panel in place of the message that a button or form was used from.</summary>
+    /// <param name="message">The message being changed.</param>
+    /// <param name="components">The contents of the panel.</param>
+    public static void Fill(MessageOptions message, IReadOnlyList<IMessageComponentProperties> components)
+    {
+        message.Components = components;
+        message.Flags = MessageFlags.IsComponentsV2;
+    }
 
     /// <summary>Creates a private reply telling a user who isn't registered to register first.</summary>
     public static InteractionMessageProperties CreateNotRegisteredReply() => new()
@@ -56,11 +77,13 @@ public static class SettingsPanelBuilder
     /// <param name="snooze">How the user's reminders repeat.</param>
     /// <param name="quietHours">When the user's reminders are held.</param>
     /// <param name="addictionThreshold">The company addiction at which the user is told about it.</param>
+    /// <param name="dailyReport">What the user has chosen about the daily report.</param>
     /// <param name="now">The current time.</param>
     /// <param name="notice">A line to show under the settings, such as what has just changed.</param>
+    /// <param name="warnings">Problems to point out in boxes under the panel.</param>
     public static IReadOnlyList<IMessageComponentProperties> CreateComponents(
-        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DateTimeOffset now,
-        string? notice = null)
+        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DailyReportSettings dailyReport,
+        DateTimeOffset now, string? notice = null, IReadOnlyList<Warning>? warnings = null)
     {
         var changeSnooze = new ButtonProperties(ChangeSnoozeButtonId, "Change snooze", ButtonStyle.Primary);
 
@@ -74,13 +97,19 @@ public static class SettingsPanelBuilder
             new ComponentSeparatorProperties(),
             .. CreateQuietHoursSection(quietHours, now),
             new ComponentSeparatorProperties(),
-            CreateAddictionSection(addictionThreshold)
+            CreateAddictionSection(addictionThreshold),
+            new ComponentSeparatorProperties(),
+            .. CreateDailyReportSection(dailyReport)
         ];
 
         if (notice is not null)
             contents.Add(new TextDisplayProperties($"-# {notice}"));
 
-        return [new ComponentContainerProperties(contents)];
+        return
+        [
+            new ComponentContainerProperties(contents),
+            .. ReplyBuilder.CreateComponents(new Reply(Text: null, warnings ?? []))
+        ];
     }
 
     /// <summary>Says whether a change to the addiction threshold made a difference and, if it did, what it was.</summary>
@@ -88,6 +117,16 @@ public static class SettingsPanelBuilder
     /// <param name="after">The threshold now.</param>
     public static string DescribeAddictionThresholdChange(int before, int after) =>
         before == after ? "No changes." : $"Saved. The threshold was {before}.";
+
+    /// <summary>Says whether a change to the daily report's detail made a difference and, if it did, what.</summary>
+    /// <param name="before">Whether the report was detailed before the change.</param>
+    /// <param name="after">Whether it is now.</param>
+    public static string DescribeDailyReportDetailChange(bool before, bool after)
+    {
+        if (before == after) return "No changes.";
+
+        return after ? "Saved. You'll get the detailed report." : "Saved. You'll get the summary.";
+    }
 
     /// <summary>Says whether a change to snooze made a difference and, if it did, what it was before.</summary>
     /// <param name="before">The settings before the change.</param>
@@ -131,6 +170,41 @@ public static class SettingsPanelBuilder
                 $"**Company addiction**\nThe alert is sent when your addiction reaches {threshold}, then daily " +
                 "until it drops below. Snooze doesn't apply. Turn it on with `/reminders`.")
         ]);
+    }
+
+    /// <summary>
+    /// Creates the part of the panel about the daily report. The button that changes its detail is there only while
+    /// the report is on.
+    /// </summary>
+    private static List<IComponentContainerComponentProperties> CreateDailyReportSection(
+        DailyReportSettings dailyReport)
+    {
+        var button = dailyReport.IsOn
+            ? new ButtonProperties(TurnOffDailyReportButtonId, "Turn off", ButtonStyle.Secondary)
+            : new ButtonProperties(TurnOnDailyReportButtonId, "Turn on", ButtonStyle.Primary);
+        var version = dailyReport.IsDetailed ? "detailed" : "summary";
+        var summary = dailyReport.IsOn
+            ? $"On, {version}. Sent by direct message after the Torn day ends, at 00:05 TCT, or when your quiet " +
+              "hours end. Run `/daily-report` to see the latest one again."
+            : "Off. Turn it on for a daily direct message about your networth, training, crimes and fights.";
+
+        List<IComponentContainerComponentProperties> section =
+        [
+            new ComponentSectionProperties(button,
+            [
+                new TextDisplayProperties($"**Daily report**\n{summary}")
+            ])
+        ];
+
+        if (dailyReport.IsOn)
+        {
+            section.Add(new ActionRowProperties(
+            [
+                new ButtonProperties(ChangeDailyReportDetailButtonId, "Change detail", ButtonStyle.Primary)
+            ]));
+        }
+
+        return section;
     }
 
     /// <summary>Gets when a day's quiet period starts and ends, or <see langword="null"/> if it has none.</summary>

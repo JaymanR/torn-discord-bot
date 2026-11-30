@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NetCord.Rest;
 using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
@@ -89,6 +90,10 @@ public sealed class KeyWarningServiceTests : IAsyncLifetime
             Sent++;
             return Task.FromResult(true);
         }
+
+        public Task<bool> TrySendDirectComponentsAsync(ulong userId,
+            IReadOnlyList<IMessageComponentProperties> components) =>
+            throw new NotSupportedException("Warnings are plain messages.");
 
         public Task SendMessageInChannelAsync(ulong channelId, string message) =>
             throw new NotSupportedException("Warnings are sent by direct message.");

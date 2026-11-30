@@ -9,8 +9,12 @@ namespace TornDiscordBot.Models.ApiKey;
 /// <param name="IsMissingCompanyAccess">
 /// Whether the addiction alert is on and the key can't read company addiction.
 /// </param>
+/// <param name="IsMissingStatsAccess">
+/// Whether the daily report is on and the key can't read some or all of its stats.
+/// </param>
 public sealed record KeyVerificationResult(
     TornKeyStatus? KeyStatus,
     bool IsResumingReminders = false,
     bool IsMissingBarsAccess = false,
-    bool IsMissingCompanyAccess = false);
+    bool IsMissingCompanyAccess = false,
+    bool IsMissingStatsAccess = false);

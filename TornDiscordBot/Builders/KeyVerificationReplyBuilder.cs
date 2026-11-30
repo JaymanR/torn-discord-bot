@@ -49,6 +49,9 @@ public static class KeyVerificationReplyBuilder
         if (verificationResult.IsMissingCompanyAccess)
             warnings.Add(ReminderFormBuilder.MissingCompanyAccessWarning);
 
+        if (verificationResult.IsMissingStatsAccess)
+            warnings.Add(DailyReportBuilder.MissingStatsAccessWarning);
+
         return new Reply(works, warnings);
     }
 }
