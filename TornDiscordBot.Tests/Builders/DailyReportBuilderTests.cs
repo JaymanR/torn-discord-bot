@@ -245,7 +245,7 @@ public sealed class DailyReportBuilderTests
     }
 
     [Fact]
-    public void Summary_HasOneLineForEachThingWorthKnowingDayToDay()
+    public void Summary_HasOneTableWithARowForEachThingWorthKnowingDayToDay()
     {
         string[] counted =
         [
@@ -263,13 +263,9 @@ public sealed class DailyReportBuilderTests
 
         Assert.Equal(2, texts.Count); // the heading and the summary
         Assert.Equal(
-            "💰 Networth **+$1**, now $1\n" +
-            "💪 Battle stats **+10** (+1%)\n" +
-            "🔫 **1** crime\n" +
-            "⚔️ Attacks: 1 won\n" +
-            "🛡️ Defends: 1 lost\n" +
-            "💊 1 Xanax · 1 energy refill\n" +
-            "🚑 Company addiction 6 (+2) · Overdoses 1",
+            Box(
+                "Networth: $1", "Networth change: +$1", "Battle stats: +10 (+1%)", "Crimes: 1", "Attacks won: 1",
+                "Defends lost: 1", "Xanax: 1", "Energy refills: 1", "Company addiction: 6 (+2)", "Overdoses: 1"),
             texts[1]);
     }
 

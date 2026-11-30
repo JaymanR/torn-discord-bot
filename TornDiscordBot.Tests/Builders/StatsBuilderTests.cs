@@ -36,13 +36,10 @@ public sealed class StatsBuilderTests
         Assert.Equal(
             [
                 $"## Stats\n-# <t:{Now.ToUnixTimeSeconds()}:f>",
-                "💰 Networth **$1,250,000,000**\n" +
-                "💪 Battle stats **6,048,000**\n" +
-                "🔫 Crimes **1,064**\n" +
-                "⚔️ Attacks: 512 won · 30 lost\n" +
-                "🛡️ Defends: 40 won · 0 lost\n" +
-                "💊 313 Xanax · 80 energy refills · 1 nerve refill\n" +
-                "🚑 Company addiction 15 · Overdoses 4"
+                Box(
+                    "Networth: $1,250,000,000", "Battle stats: 6,048,000", "Crimes: 1,064", "Attacks won: 512",
+                    "Attacks lost: 30", "Defends won: 40", "Defends lost: 0", "Xanax: 313", "Energy refills: 80",
+                    "Nerve refills: 1", "Company addiction: 15", "Overdoses: 4")
             ],
             texts);
     }
@@ -92,7 +89,7 @@ public sealed class StatsBuilderTests
     {
         var texts = Write(new() { [PersonalStats.BattleStats] = 1, [PersonalStats.OriginalCrimes] = 7 });
 
-        Assert.Contains("🔫 Crimes **7**", texts[1]);
+        Assert.Contains("Crimes: 7", texts[1]);
     }
 
     [Theory]
@@ -154,7 +151,7 @@ public sealed class StatsBuilderTests
 
         var components = Create(stats, isDetailed: true);
 
-        var lines = Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components!
+        var lines = Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components
             .OfType<TextDisplayProperties>()
             .SelectMany(text => text.Content.Split('\n'))
             .Where(line => !line.StartsWith('-')) // the time under the heading
@@ -197,8 +194,8 @@ public sealed class StatsBuilderTests
         var components = Create(new() { [PersonalStats.Networth] = 1 }, isDetailed, includePrivate);
 
         var box = Assert.IsType<ComponentContainerProperties>(components[0]);
-        var row = Assert.IsType<ActionRowProperties>(box.Components!.Last());
-        var button = Assert.IsType<ButtonProperties>(Assert.Single(row.Components!));
+        var row = Assert.IsType<ActionRowProperties>(box.Components.Last());
+        var button = Assert.IsType<ButtonProperties>(Assert.Single(row.Components));
         Assert.Equal(label, button.Label);
         Assert.Equal(id, button.CustomId);
     }

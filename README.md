@@ -137,7 +137,7 @@ A direct message about what changed on your account since the day before. It's o
 There are two versions. You get the summary unless you press **Change detail** in `/settings` and tick **Detailed
 report**.
 
-The summary is a few lines:
+The summary is one short table:
 
 - Networth and how it changed
 - Battle stats gained

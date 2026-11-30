@@ -2,25 +2,10 @@ using System.Globalization;
 
 namespace TornDiscordBot.Formatters;
 
-/// <summary>Writes numbers, money and times, and lines made of them, the way the bot's messages show them.</summary>
+/// <summary>Writes numbers, money and times the way the bot's messages show them.</summary>
 public static class StatFormatter
 {
-    /// <summary>What separates the entries on one line.</summary>
-    private const string Separator = " · ";
-
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
-
-    /// <summary>Puts words in front of a line, if there is a line.</summary>
-    public static string? Prefix(string prefix, string? line) => line is null ? null : $"{prefix} {line}";
-
-    /// <summary>Joins the entries that there are onto one line.</summary>
-    /// <returns>The line, or <see langword="null"/> if there are no entries.</returns>
-    public static string? Join(params string?[] entries)
-    {
-        var line = string.Join(Separator, entries.OfType<string>());
-
-        return line.Length > 0 ? line : null;
-    }
 
     /// <summary>Writes a whole number with separators between thousands, such as "48,210".</summary>
     public static string Number(long number) => number.ToString("N0", Culture);

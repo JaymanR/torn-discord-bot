@@ -17,9 +17,9 @@ public static class DailyReportBuilder
     private const int CrimesShown = 4;
 
     /// <summary>
-    /// Creates the report of what changed between two snapshots, either a summary of a few lines or every stat that
-    /// changed, under headings. Anything that didn't change is left out, apart from networth and any company
-    /// addiction.
+    /// Creates the report of what changed between two snapshots, either a short summary in one table or every stat
+    /// that changed, in tables under headings. Anything that didn't change is left out, apart from networth and any
+    /// company addiction.
     /// </summary>
     /// <param name="previous">The stats the report counts from.</param>
     /// <param name="latest">The stats the report counts to.</param>
@@ -42,7 +42,7 @@ public static class DailyReportBuilder
                 ("Combat", DescribeCombat(changes)),
                 ("Activity", DescribeActivity(changes)),
                 ("Mishaps", DescribeMishaps(changes)))
-            : [(null, DescribeSummary(changes))];
+            : Tables((null, DescribeSummary(changes)));
 
         List<IComponentContainerComponentProperties> contents =
         [
@@ -65,21 +65,25 @@ public static class DailyReportBuilder
     }
 
     /// <summary>
-    /// Writes the summary, a line for each thing most worth knowing from day to day: networth, battle stats, crimes,
-    /// fights, what was used to train, and addiction and overdoses.
+    /// Gets the summary's rows, for what's most worth knowing from day to day: networth, battle stats, crimes, fights,
+    /// what was used to train, and addiction and overdoses.
     /// </summary>
-    private static IReadOnlyList<string?> DescribeSummary(Changes changes) =>
+    private static IReadOnlyList<StatRow?> DescribeSummary(Changes changes) =>
     [
-        Prefix("💰", Prefix("Networth", DescribeNetworthChange(changes))),
-        Prefix("💪", Prefix("Battle stats", DescribeBattleStatsGain(changes))),
-        Prefix("🔫", DescribeCrimeCount(changes)),
-        Prefix("⚔️", DescribeAttacks(changes)),
-        Prefix("🛡️", DescribeDefends(changes)),
-        Prefix("💊", Join(
-            DescribeXanax(changes),
-            DescribeEnergyRefills(changes),
-            DescribeNerveRefills(changes))),
-        Prefix("🚑", Join(DescribeCompanyAddiction(changes), DescribeOverdoses(changes)))
+        DescribeNetworth(changes),
+        DescribeNetworthChange(changes),
+        DescribeStatRow(changes, "Battle stats", PersonalStats.BattleStats),
+        DescribeCrimeCount(changes),
+        Row("Attacks won", changes.Gained(PersonalStats.AttacksWon, Number)),
+        Row("Attacks lost", changes.Gained(PersonalStats.AttacksLost, Number)),
+        Row("Attack assists", changes.Gained(PersonalStats.AttackAssists, Number)),
+        Row("Defends won", changes.Gained(PersonalStats.DefendsWon, Number)),
+        Row("Defends lost", changes.Gained(PersonalStats.DefendsLost, Number)),
+        DescribeXanax(changes),
+        DescribeEnergyRefills(changes),
+        DescribeNerveRefills(changes),
+        DescribeCompanyAddiction(changes),
+        DescribeOverdoses(changes)
     ];
 
     /// <summary>Gets the rows about networth and money made.</summary>
@@ -95,8 +99,8 @@ public static class DailyReportBuilder
 
         return
         [
-            Row("Networth", changes.Now(PersonalStats.Networth) is { } total ? Money(total) : null),
-            Row("Networth change", changes.Of(PersonalStats.Networth) is { } change ? SignedMoney(change) : null),
+            DescribeNetworth(changes),
+            DescribeNetworthChange(changes),
             Row("Mugged", changes.Gained(PersonalStats.MoneyMugged, Money)),
             Row("Bazaar profit", changes.Changed(PersonalStats.BazaarProfit, SignedMoney)),
             Row("Item market sales", changes.Gained(PersonalStats.ItemMarketRevenue, Money)),
@@ -118,9 +122,9 @@ public static class DailyReportBuilder
             Row("Intelligence", changes.Changed(PersonalStats.Intelligence, Signed)),
             Row("Endurance", changes.Changed(PersonalStats.Endurance, Signed))),
         Group("Used",
-            Row("Xanax", changes.Gained(PersonalStats.Xanax, Number)),
-            Row("Energy refills", changes.Gained(PersonalStats.EnergyRefills, Number)),
-            Row("Nerve refills", changes.Gained(PersonalStats.NerveRefills, Number)),
+            DescribeXanax(changes),
+            DescribeEnergyRefills(changes),
+            DescribeNerveRefills(changes),
             Row("Energy drinks", changes.Gained(PersonalStats.EnergyDrinks, Number)),
             Row("Candy", changes.Gained(PersonalStats.Candy, Number)),
             Row("Boosters", changes.Gained(PersonalStats.Boosters, Number)),
@@ -129,17 +133,12 @@ public static class DailyReportBuilder
     ];
 
     /// <summary>Gets the rows about crimes committed and crime skills gained.</summary>
-    private static IReadOnlyList<StatRow?> DescribeCrimes(Changes changes)
-    {
-        var total = CountCrimes(changes);
-
-        return
-        [
-            Row("Crimes", total > 0 ? Number(total) : null),
-            Group("By kind", DescribeLargest(changes, PersonalStats.CrimeTypes, Number)),
-            Group("Skill gains", DescribeLargest(changes, PersonalStats.CrimeSkills, Signed))
-        ];
-    }
+    private static IReadOnlyList<StatRow?> DescribeCrimes(Changes changes) =>
+    [
+        DescribeCrimeCount(changes),
+        Group("By kind", DescribeLargest(changes, PersonalStats.CrimeTypes, Number)),
+        Group("Skill gains", DescribeLargest(changes, PersonalStats.CrimeSkills, Signed))
+    ];
 
     /// <summary>Gets a row for each of the stats of a group that went up the most.</summary>
     private static StatRow?[] DescribeLargest(
@@ -197,100 +196,68 @@ public static class DailyReportBuilder
     /// <summary>Gets the rows about what went wrong, and where company addiction stands.</summary>
     private static IReadOnlyList<StatRow?> DescribeMishaps(Changes changes) =>
     [
-        ReadCompanyAddiction(changes) is { } addiction
-            ? Row("Company addiction", addiction.Points, addiction.Change)
-            : null,
-        Row("Overdoses", changes.Gained(PersonalStats.Overdoses, Number)),
+        DescribeCompanyAddiction(changes),
+        DescribeOverdoses(changes),
         Row("Rehabs", changes.Gained(PersonalStats.Rehabs, Number)),
         Row("Rehab fees", changes.Gained(PersonalStats.RehabFees, Money)),
         Row("Hospitalized", changes.Gained(PersonalStats.TimesHospitalized, Number)),
         Row("Jailed", changes.Gained(PersonalStats.TimesJailed, Number))
     ];
 
-    /// <summary>Writes how networth has changed, and where it stands.</summary>
-    /// <returns>The words, or <see langword="null"/> if either snapshot doesn't have networth.</returns>
-    private static string? DescribeNetworthChange(Changes changes)
-    {
-        if (changes.Of(PersonalStats.Networth) is not { } change ||
-            changes.Now(PersonalStats.Networth) is not { } total)
-            return null;
+    /// <summary>Gets the row for where networth stands.</summary>
+    private static StatRow? DescribeNetworth(Changes changes) =>
+        Row("Networth", changes.Now(PersonalStats.Networth) is { } total ? Money(total) : null);
 
-        return change == 0
-            ? $"unchanged at {Money(total)}"
-            : $"**{SignedMoney(change)}**, now {Money(total)}";
-    }
-
-    /// <summary>Writes the change to total battle stats, if there was one.</summary>
-    private static string? DescribeBattleStatsGain(Changes changes) =>
-        changes.Changed(PersonalStats.BattleStats,
-            gain => $"**{Signed(gain)}**{Percent(changes, PersonalStats.BattleStats, gain)}");
+    /// <summary>Gets the row for how networth has changed.</summary>
+    private static StatRow? DescribeNetworthChange(Changes changes) =>
+        Row("Networth change", changes.Of(PersonalStats.Networth) is { } change ? SignedMoney(change) : null);
 
     /// <summary>Gets the row for a stat's change, with the percentage after it, if it changed.</summary>
     private static StatRow? DescribeStatRow(Changes changes, string label, string stat) =>
         changes.Of(stat) is { } gain and not 0
-            ? Row(label, Signed(gain), Percent(changes, stat, gain).TrimStart())
-            : null;
-
-    /// <summary>Gets how many crimes were committed, on whichever version of crimes the player is on.</summary>
-    private static long CountCrimes(Changes changes) =>
-        changes.Of(PersonalStats.Offenses) ?? changes.Of(PersonalStats.OriginalCrimes) ?? 0;
-
-    /// <summary>Writes how many crimes were committed, if any were.</summary>
-    private static string? DescribeCrimeCount(Changes changes)
-    {
-        var total = CountCrimes(changes);
-
-        return total > 0 ? $"**{Number(total)}** {(total == 1 ? "crime" : "crimes")}" : null;
-    }
-
-    /// <summary>Writes the attacks made, if there were any.</summary>
-    private static string? DescribeAttacks(Changes changes) => Prefix("Attacks:", Join(
-        changes.Gained(PersonalStats.AttacksWon, count => $"{Number(count)} won"),
-        changes.Gained(PersonalStats.AttacksLost, count => $"{Number(count)} lost"),
-        changes.Gained(PersonalStats.AttackAssists, count => Count(count, "assist"))));
-
-    /// <summary>Writes the attacks defended against, if there were any.</summary>
-    private static string? DescribeDefends(Changes changes) => Prefix("Defends:", Join(
-        changes.Gained(PersonalStats.DefendsWon, count => $"{Number(count)} won"),
-        changes.Gained(PersonalStats.DefendsLost, count => $"{Number(count)} lost")));
-
-    private static string? DescribeXanax(Changes changes) =>
-        changes.Gained(PersonalStats.Xanax, count => $"{Number(count)} Xanax");
-
-    private static string? DescribeEnergyRefills(Changes changes) =>
-        changes.Gained(PersonalStats.EnergyRefills, count => Count(count, "energy refill"));
-
-    private static string? DescribeNerveRefills(Changes changes) =>
-        changes.Gained(PersonalStats.NerveRefills, count => Count(count, "nerve refill"));
-
-    private static string? DescribeOverdoses(Changes changes) =>
-        changes.Gained(PersonalStats.Overdoses, count => $"Overdoses {Number(count)}");
-
-    /// <summary>Writes the company addiction and how it has changed, if there's anything to write.</summary>
-    private static string? DescribeCompanyAddiction(Changes changes) =>
-        ReadCompanyAddiction(changes) is { } addiction
-            ? $"Company addiction {addiction.Points} {addiction.Change}".TrimEnd()
+            ? Row(label, Signed(gain), Percent(changes, stat, gain))
             : null;
 
     /// <summary>
-    /// Gets the company addiction in words, and its change in brackets. There's nothing to say while it stays at zero.
+    /// Gets the row for how many crimes were committed, if any were, on whichever version of crimes the player is on.
     /// </summary>
-    /// <returns>
-    /// The words, with an empty change if there was none, or <see langword="null"/> if there's nothing to say.
-    /// </returns>
-    private static (string Points, string Change)? ReadCompanyAddiction(Changes changes)
+    private static StatRow? DescribeCrimeCount(Changes changes)
+    {
+        var total = changes.Of(PersonalStats.Offenses) ?? changes.Of(PersonalStats.OriginalCrimes) ?? 0;
+
+        return Row("Crimes", total > 0 ? Number(total) : null);
+    }
+
+    private static StatRow? DescribeXanax(Changes changes) =>
+        Row("Xanax", changes.Gained(PersonalStats.Xanax, Number));
+
+    private static StatRow? DescribeEnergyRefills(Changes changes) =>
+        Row("Energy refills", changes.Gained(PersonalStats.EnergyRefills, Number));
+
+    private static StatRow? DescribeNerveRefills(Changes changes) =>
+        Row("Nerve refills", changes.Gained(PersonalStats.NerveRefills, Number));
+
+    private static StatRow? DescribeOverdoses(Changes changes) =>
+        Row("Overdoses", changes.Gained(PersonalStats.Overdoses, Number));
+
+    /// <summary>
+    /// Gets the row for company addiction, with its change in brackets after it. There's nothing to say while it stays
+    /// at zero.
+    /// </summary>
+    /// <returns>The row, or <see langword="null"/> if there's nothing to say.</returns>
+    private static StatRow? DescribeCompanyAddiction(Changes changes)
     {
         if (changes.Now(PersonalStats.CompanyAddiction) is not { } points) return null;
 
         var change = changes.Of(PersonalStats.CompanyAddiction) ?? 0;
         if (points == 0 && change == 0) return null;
 
-        return (Number(points), change == 0 ? "" : $"({Signed(change)})");
+        return Row("Company addiction", Number(points), change == 0 ? "" : $"({Signed(change)})");
     }
 
     /// <summary>Writes a gain as a share of the earlier value in brackets, or nothing if that was zero.</summary>
     private static string Percent(Changes changes, string stat, long gain) =>
-        changes.Before(stat) is { } before and > 0 ? $" ({SignedPercent(gain, before)})" : "";
+        changes.Before(stat) is { } before and > 0 ? $"({SignedPercent(gain, before)})" : "";
 
     /// <summary>The two snapshots a report compares.</summary>
     private sealed record Changes(StatsSnapshot Previous, StatsSnapshot Latest)

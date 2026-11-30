@@ -37,21 +37,21 @@ public static class StatTableFormatter
     /// with the heading in bold above it.
     /// </summary>
     /// <param name="sections">
-    /// Each section's heading, with its rows and headings in order. Any rows that are <see langword="null"/> are left
-    /// out.
+    /// Each section's heading, if it has one, with its rows and headings in order. Any rows that are
+    /// <see langword="null"/> are left out.
     /// </param>
     /// <returns>
     /// Each heading with its tables as its lines, one for each. A section without rows has no lines.
     /// </returns>
     public static (string? Heading, IReadOnlyList<string?> Lines)[] Tables(
-        params (string Heading, IReadOnlyList<StatRow?> Rows)[] sections)
+        params (string? Heading, IReadOnlyList<StatRow?> Rows)[] sections)
     {
         var split = sections.Select(section => (section.Heading, Tables: Split(section.Rows))).ToList();
         var columnEnd = FindColumnEnd(split.SelectMany(section => section.Tables).SelectMany(table => table.Stats));
 
         return
         [
-            .. split.Select(section => ((string?)section.Heading,
+            .. split.Select(section => (section.Heading,
                 (IReadOnlyList<string?>)[.. section.Tables.Select(table => Write(table, columnEnd))]))
         ];
     }

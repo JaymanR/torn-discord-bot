@@ -45,8 +45,8 @@ public static class StatsBuilder
     };
 
     /// <summary>
-    /// Creates the contents of the reply: either a summary of a few lines or every stat, under headings, with a button
-    /// that switches to the other. If Torn sent no stats, it says what's wrong instead.
+    /// Creates the contents of the reply: either a short summary in one table or every stat in tables under headings,
+    /// with a button that switches to the other. If Torn sent no stats, it says what's wrong instead.
     /// </summary>
     /// <param name="result">What Torn said when asked for the stats.</param>
     /// <param name="userId">The user who ran the command, and so can use the button.</param>
@@ -74,7 +74,7 @@ public static class StatsBuilder
                 ("Combat", DescribeCombat(stats)),
                 ("Activity", DescribeActivity(stats)),
                 ("Mishaps", DescribeMishaps(stats)))
-            : [(null, DescribeSummary(stats))];
+            : Tables((null, DescribeSummary(stats)));
 
         List<IComponentContainerComponentProperties> contents =
         [
@@ -108,29 +108,30 @@ public static class StatsBuilder
     }
 
     /// <summary>
-    /// Writes the summary, a line for each thing most worth knowing: networth, battle stats, crimes, fights, what was
-    /// used to train, and addiction and overdoses.
+    /// Gets the summary's rows, for what's most worth knowing: networth, battle stats, crimes, fights, what was used to
+    /// train, and addiction and overdoses.
     /// </summary>
-    private static IReadOnlyList<string?> DescribeSummary(StatsSnapshot stats) =>
+    private static IReadOnlyList<StatRow?> DescribeSummary(StatsSnapshot stats) =>
     [
-        Prefix("💰", Prefix("Networth", DescribeNetworthTotal(stats))),
-        Prefix("💪", Prefix("Battle stats", DescribeBattleStatsTotal(stats))),
-        Prefix("🔫", Prefix("Crimes", DescribeCrimeTotal(stats))),
-        Prefix("⚔️", DescribeAttacks(stats)),
-        Prefix("🛡️", DescribeDefends(stats)),
-        Prefix("💊", Join(
-            DescribeXanax(stats),
-            DescribeEnergyRefills(stats),
-            DescribeNerveRefills(stats))),
-        Prefix("🚑", Join(
-            Show(stats, PersonalStats.CompanyAddiction, points => $"Company addiction {Number(points)}"),
-            DescribeOverdoses(stats)))
+        DescribeNetworth(stats),
+        DescribeBattleStats(stats),
+        DescribeCrimeCount(stats),
+        Row("Attacks won", Show(stats, PersonalStats.AttacksWon, Number)),
+        Row("Attacks lost", Show(stats, PersonalStats.AttacksLost, Number)),
+        Row("Attack assists", Show(stats, PersonalStats.AttackAssists, Number)),
+        Row("Defends won", Show(stats, PersonalStats.DefendsWon, Number)),
+        Row("Defends lost", Show(stats, PersonalStats.DefendsLost, Number)),
+        DescribeXanax(stats),
+        DescribeEnergyRefills(stats),
+        DescribeNerveRefills(stats),
+        DescribeCompanyAddiction(stats),
+        DescribeOverdoses(stats)
     ];
 
     /// <summary>Gets the rows about networth and money made.</summary>
     private static IReadOnlyList<StatRow?> DescribeMoney(StatsSnapshot stats) =>
     [
-        Row("Networth", Show(stats, PersonalStats.Networth, FullMoney)),
+        DescribeNetworth(stats),
         Row("Mugged", Show(stats, PersonalStats.MoneyMugged, FullMoney)),
         Row("Bazaar profit", Show(stats, PersonalStats.BazaarProfit, FullMoney)),
         Row("Item market sales", Show(stats, PersonalStats.ItemMarketRevenue, FullMoney)),
@@ -141,7 +142,7 @@ public static class StatsBuilder
     /// <summary>Gets the rows about stats and what has been used to train.</summary>
     private static IReadOnlyList<StatRow?> DescribeTraining(StatsSnapshot stats) =>
     [
-        Row("Battle stats", Show(stats, PersonalStats.BattleStats, Number)),
+        DescribeBattleStats(stats),
         Row("Strength", Show(stats, PersonalStats.Strength, Number)),
         Row("Defense", Show(stats, PersonalStats.Defense, Number)),
         Row("Speed", Show(stats, PersonalStats.Speed, Number)),
@@ -151,9 +152,9 @@ public static class StatsBuilder
             Row("Intelligence", Show(stats, PersonalStats.Intelligence, Number)),
             Row("Endurance", Show(stats, PersonalStats.Endurance, Number))),
         Group("Used",
-            Row("Xanax", Show(stats, PersonalStats.Xanax, Number)),
-            Row("Energy refills", Show(stats, PersonalStats.EnergyRefills, Number)),
-            Row("Nerve refills", Show(stats, PersonalStats.NerveRefills, Number)),
+            DescribeXanax(stats),
+            DescribeEnergyRefills(stats),
+            DescribeNerveRefills(stats),
             Row("Energy drinks", Show(stats, PersonalStats.EnergyDrinks, Number)),
             Row("Candy", Show(stats, PersonalStats.Candy, Number)),
             Row("Boosters", Show(stats, PersonalStats.Boosters, Number)),
@@ -164,7 +165,7 @@ public static class StatsBuilder
     /// <summary>Gets the rows about crimes and crime skills.</summary>
     private static IReadOnlyList<StatRow?> DescribeCrimes(StatsSnapshot stats) =>
     [
-        Row("Crimes", CountCrimes(stats) is { } total ? Number(total) : null),
+        DescribeCrimeCount(stats),
         Group("By kind", DescribeEach(stats, PersonalStats.CrimeTypes, Number)),
         Group("Skills", DescribeEach(stats, PersonalStats.CrimeSkills, Number))
     ];
@@ -205,47 +206,39 @@ public static class StatsBuilder
     /// <summary>Gets the rows about company addiction and what has gone wrong.</summary>
     private static IReadOnlyList<StatRow?> DescribeMishaps(StatsSnapshot stats) =>
     [
-        Row("Company addiction", Show(stats, PersonalStats.CompanyAddiction, Number)),
-        Row("Overdoses", Show(stats, PersonalStats.Overdoses, Number)),
+        DescribeCompanyAddiction(stats),
+        DescribeOverdoses(stats),
         Row("Rehabs", Show(stats, PersonalStats.Rehabs, Number)),
         Row("Rehab fees", Show(stats, PersonalStats.RehabFees, FullMoney)),
         Row("Hospitalized", Show(stats, PersonalStats.TimesHospitalized, Number)),
         Row("Jailed", Show(stats, PersonalStats.TimesJailed, Number))
     ];
 
-    private static string? DescribeNetworthTotal(StatsSnapshot stats) =>
-        Show(stats, PersonalStats.Networth, total => $"**{FullMoney(total)}**");
+    private static StatRow? DescribeNetworth(StatsSnapshot stats) =>
+        Row("Networth", Show(stats, PersonalStats.Networth, FullMoney));
 
-    private static string? DescribeBattleStatsTotal(StatsSnapshot stats) =>
-        Show(stats, PersonalStats.BattleStats, total => $"**{Number(total)}**");
+    private static StatRow? DescribeBattleStats(StatsSnapshot stats) =>
+        Row("Battle stats", Show(stats, PersonalStats.BattleStats, Number));
 
-    private static string? DescribeCrimeTotal(StatsSnapshot stats) =>
-        CountCrimes(stats) is { } total ? $"**{Number(total)}**" : null;
+    /// <summary>Gets the row for the crimes committed, on whichever version of crimes the player is on.</summary>
+    private static StatRow? DescribeCrimeCount(StatsSnapshot stats) =>
+        Row("Crimes",
+            Show(stats, PersonalStats.Offenses, Number) ?? Show(stats, PersonalStats.OriginalCrimes, Number));
 
-    /// <summary>Gets how many crimes have been committed, on whichever version of crimes the player is on.</summary>
-    private static long? CountCrimes(StatsSnapshot stats) =>
-        stats.Get(PersonalStats.Offenses) ?? stats.Get(PersonalStats.OriginalCrimes);
+    private static StatRow? DescribeXanax(StatsSnapshot stats) =>
+        Row("Xanax", Show(stats, PersonalStats.Xanax, Number));
 
-    private static string? DescribeAttacks(StatsSnapshot stats) => Prefix("Attacks:", Join(
-        Show(stats, PersonalStats.AttacksWon, count => $"{Number(count)} won"),
-        Show(stats, PersonalStats.AttacksLost, count => $"{Number(count)} lost"),
-        Show(stats, PersonalStats.AttackAssists, count => Count(count, "assist"))));
+    private static StatRow? DescribeEnergyRefills(StatsSnapshot stats) =>
+        Row("Energy refills", Show(stats, PersonalStats.EnergyRefills, Number));
 
-    private static string? DescribeDefends(StatsSnapshot stats) => Prefix("Defends:", Join(
-        Show(stats, PersonalStats.DefendsWon, count => $"{Number(count)} won"),
-        Show(stats, PersonalStats.DefendsLost, count => $"{Number(count)} lost")));
+    private static StatRow? DescribeNerveRefills(StatsSnapshot stats) =>
+        Row("Nerve refills", Show(stats, PersonalStats.NerveRefills, Number));
 
-    private static string? DescribeXanax(StatsSnapshot stats) =>
-        Show(stats, PersonalStats.Xanax, count => $"{Number(count)} Xanax");
+    private static StatRow? DescribeCompanyAddiction(StatsSnapshot stats) =>
+        Row("Company addiction", Show(stats, PersonalStats.CompanyAddiction, Number));
 
-    private static string? DescribeEnergyRefills(StatsSnapshot stats) =>
-        Show(stats, PersonalStats.EnergyRefills, count => Count(count, "energy refill"));
-
-    private static string? DescribeNerveRefills(StatsSnapshot stats) =>
-        Show(stats, PersonalStats.NerveRefills, count => Count(count, "nerve refill"));
-
-    private static string? DescribeOverdoses(StatsSnapshot stats) =>
-        Show(stats, PersonalStats.Overdoses, count => $"Overdoses {Number(count)}");
+    private static StatRow? DescribeOverdoses(StatsSnapshot stats) =>
+        Row("Overdoses", Show(stats, PersonalStats.Overdoses, Number));
 
     /// <summary>Writes about a stat if Torn sent it.</summary>
     private static string? Show(StatsSnapshot stats, string stat, Func<long, string> write) =>
