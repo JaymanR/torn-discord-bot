@@ -44,8 +44,8 @@ public sealed class DailyReportReplyBuilderTests
         Assert.Equal(MessageFlags.IsComponentsV2, reply.Flags);
         var texts = DailyReportBuilderTests.GetTexts(reply.Components!);
         var all = string.Join("\n", texts);
-        Assert.Contains("Networth **+$1k**", all);
-        Assert.Contains("**1** crime", all);
+        Assert.Contains("Networth change: +$1k", all);
+        Assert.Contains("Crimes: 1", all);
         Assert.DoesNotContain("Battle stats", all);
         Assert.DoesNotContain("Strength", all);
         Assert.DoesNotContain("Work stats", all);

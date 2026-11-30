@@ -72,11 +72,15 @@ public sealed class StatsBuilderTests
 
         Assert.Equal(
             [
-                "**💰 Money**\nNetworth **$5,000**\nWallet $6,000 · Loans -$1,000",
-                "**💪 Training**\nBattle stats **10**\nStrength 10",
-                "**🔫 Crimes**\nCrimes **12**\nBy kind: Theft 12\nSkills: Arson 3",
-                "**🎯 Activity**\nTime played 52d 4h\nBounties collected 2 ($750,000) · Races 20 won of 50",
-                "**🚑 Mishaps**\nJailed 5"
+                Section("Money",
+                    Box("Networth: $5,000"), Group("Networth breakdown", "Wallet: $6,000", "Loans: -$1,000")),
+                Section("Training", Box("Battle stats: 10", "Strength: 10")),
+                Section("Crimes",
+                    Box("Crimes: 12"), Group("By kind", "Theft: 12"), Group("Skills", "Arson: 3")),
+                Section("Activity", Box(
+                    "Time played: 52d 4h", "Bounties collected: 2", "Bounty rewards: $750,000", "Races entered: 50",
+                    "Races won: 20")),
+                Section("Mishaps", Box("Jailed: 5"))
             ],
             texts.Skip(1));
     }
@@ -136,6 +140,27 @@ public sealed class StatsBuilderTests
         Assert.InRange(GetTexts(Assert.Single(components)).Sum(text => text.Length), 1, 4000);
     }
 
+    [Fact]
+    public void Detail_KeepsItsTablesNarrowEnoughForAPhone()
+    {
+        // Amounts just under ten billion for money, and in the millions for everything counted.
+        var stats = PersonalStats.All.Append(PersonalStats.CompanyAddiction).ToDictionary(
+            stat => stat,
+            stat => stat.StartsWith("networth.") || stat == PersonalStats.ItemMarketRevenue
+                ? 9_999_999_999L
+                : 9_999_999L);
+
+        var components = Create(stats, isDetailed: true);
+
+        var lines = Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components!
+            .OfType<TextDisplayProperties>()
+            .SelectMany(text => text.Content.Split('\n'))
+            .Where(line => !line.StartsWith('-')) // the time under the heading
+            .ToList();
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.InRange(line.Length, 0, 33));
+    }
+
     [Theory]
     [InlineData(TornKeyStatus.Invalid)]
     [InlineData(TornKeyStatus.Unavailable)]
@@ -177,8 +202,15 @@ public sealed class StatsBuilderTests
         StatsBuilder.Create(
             new PersonalStatsResult(TornKeyStatus.Valid, stats), Now, isDetailed, includePrivate);
 
-    /// <summary>Gets a box's pieces of text, in order.</summary>
+    private static string Section(string heading, params string[] tables) =>
+        DailyReportBuilderTests.Section(heading, tables);
+
+    private static string Box(params string[] rows) => DailyReportBuilderTests.Box(rows);
+
+    private static string Group(string heading, params string[] rows) =>
+        DailyReportBuilderTests.Group(heading, rows);
+
+    /// <summary>Gets a box's pieces of text as <see cref="DailyReportBuilderTests.GetTexts"/> does.</summary>
     private static List<string> GetTexts(IMessageComponentProperties box) =>
-        Assert.IsType<ComponentContainerProperties>(box)
-            .Components!.OfType<TextDisplayProperties>().Select(text => text.Content).ToList();
+        DailyReportBuilderTests.GetTexts([box]);
 }

@@ -184,8 +184,8 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
         _torn.Networth = 1500;
         await RunUntilAsync(Midnight);
 
-        Assert.Equal(expectsHeadings, _sender.LastReport.Contains("**💰 Money**"));
-        Assert.Contains("Networth **+$500**", _sender.LastReport);
+        Assert.Equal(expectsHeadings, _sender.LastReport.Contains("**Money**"));
+        Assert.Contains("+$500", _sender.LastReport);
     }
 
     [Fact]

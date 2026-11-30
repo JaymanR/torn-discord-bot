@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using NetCord.Rest;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Models.DailyReports;
@@ -44,23 +45,23 @@ public sealed class DailyReportBuilderTests
             });
 
         Assert.Contains(
-            "**💰 Money**\n" +
-            "Networth **+$12.4m**, now $1.25b\n" +
-            "Biggest changes: Stocks +$9.1m, Inventory +$3.3m, Wallet -$500k",
+            Section("Money",
+                Box("Networth: $1.25b", "Networth change: +$12.4m"),
+                Group("Biggest changes", "Stocks: +$9.1m", "Inventory: +$3.3m", "Wallet: -$500k")),
             texts);
     }
 
     [Theory]
-    [InlineData(0, "Networth unchanged at $0")]
-    [InlineData(950, "Networth **+$950**, now $950")]
-    [InlineData(1_500, "Networth **+$1.5k**, now $1.5k")]
-    [InlineData(999_999, "Networth **+$1m**, now $1m")]
-    [InlineData(-2_340_000_000, "Networth **-$2.34b**, now -$2.34b")]
-    public void Report_ShortensMoney(long latest, string expected)
+    [InlineData(0, "$0", "$0")]
+    [InlineData(950, "$950", "+$950")]
+    [InlineData(1_500, "$1.5k", "+$1.5k")]
+    [InlineData(999_999, "$1m", "+$1m")]
+    [InlineData(-2_340_000_000, "-$2.34b", "-$2.34b")]
+    public void Report_ShortensMoney(long latest, string total, string change)
     {
         var texts = Write(new() { [PersonalStats.Networth] = 0 }, new() { [PersonalStats.Networth] = latest });
 
-        Assert.Contains($"**💰 Money**\n{expected}", texts);
+        Assert.Contains(Section("Money", Box($"Networth: {total}", $"Networth change: {change}")), texts);
     }
 
     [Fact]
@@ -89,11 +90,10 @@ public sealed class DailyReportBuilderTests
             });
 
         Assert.Contains(
-            "**💪 Training**\n" +
-            "Battle stats **+48,000** (+0.8%)\n" +
-            "Strength +48,000 (+2.4%)\n" +
-            "Work stats: Manual labor +10\n" +
-            "Used: 3 Xanax · 1 energy refill · 2 energy drinks",
+            Section("Training",
+                Box("Battle stats: +48,000 (+0.8%)", "Strength: +48,000 (+2.4%)"),
+                Group("Work stats", "Manual labor: +10"),
+                Group("Used", "Xanax: 3", "Energy refills: 1", "Energy drinks: 2")),
             texts);
     }
 
@@ -119,9 +119,10 @@ public sealed class DailyReportBuilderTests
             });
 
         Assert.Contains(
-            "**🔫 Crimes**\n" +
-            "**64** crimes: Fraud 30 · Theft 20 · Cybercrime 14\n" +
-            "Skill gains: Bootlegging +2",
+            Section("Crimes",
+                Box("Crimes: 64"),
+                Group("By kind", "Fraud: 30", "Theft: 20", "Cybercrime: 14"),
+                Group("Skill gains", "Bootlegging: +2")),
             texts);
     }
 
@@ -131,7 +132,7 @@ public sealed class DailyReportBuilderTests
         var texts = Write(
             new() { [PersonalStats.OriginalCrimes] = 10 }, new() { [PersonalStats.OriginalCrimes] = 11 });
 
-        Assert.Contains("**🔫 Crimes**\n**1** crime", texts);
+        Assert.Contains(Section("Crimes", Box("Crimes: 1")), texts);
     }
 
     [Fact]
@@ -160,17 +161,22 @@ public sealed class DailyReportBuilderTests
 
         var texts = Write(previous, latest);
 
-        Assert.Contains("**⚔️ Combat**\nAttacks: 7 won · 1 lost\nDefends: 3 lost\nElo -12", texts);
         Assert.Contains(
-            "**🎯 Activity**\nTime played 3h 20m · Activity streak 25 days\nBounties collected 1 ($500k)", texts);
-        Assert.Contains("**🚑 Mishaps**\nOverdoses 1", texts);
+            Section("Combat",
+                Box("Elo: -12"), Group("Attacks", "Won: 7", "Lost: 1"), Group("Defends", "Lost: 3")),
+            texts);
+        Assert.Contains(
+            Section("Activity", Box(
+                "Time played: 3h 20m", "Activity streak: 25 days", "Bounties collected: 1", "Bounty rewards: $500k")),
+            texts);
+        Assert.Contains(Section("Mishaps", Box("Overdoses: 1")), texts);
     }
 
     [Theory]
-    [InlineData(12L, 15L, "Company addiction 15 (+3)")]
-    [InlineData(15L, 15L, "Company addiction 15")]
-    [InlineData(15L, 0L, "Company addiction 0 (-15)")]
-    [InlineData(null, 4L, "Company addiction 4")]
+    [InlineData(12L, 15L, "Company addiction: 15 (+3)")]
+    [InlineData(15L, 15L, "Company addiction: 15")]
+    [InlineData(15L, 0L, "Company addiction: 0 (-15)")]
+    [InlineData(null, 4L, "Company addiction: 4")]
     public void Report_ShowsCompanyAddiction_AndHowItChanged(long? before, long after, string expected)
     {
         var previous = new Dictionary<string, long> { [PersonalStats.BattleStats] = 1 };
@@ -183,7 +189,7 @@ public sealed class DailyReportBuilderTests
 
         var texts = Write(previous, latest);
 
-        Assert.Contains($"**🚑 Mishaps**\n{expected}", texts);
+        Assert.Contains(Section("Mishaps", Box(expected)), texts);
     }
 
     [Theory]
@@ -296,11 +302,27 @@ public sealed class DailyReportBuilderTests
         GetTexts(DailyReportBuilder.Create(
             new StatsSnapshot(From, previous), new StatsSnapshot(To, latest), isDetailed));
 
-    /// <summary>Gets a report's pieces of text, in order.</summary>
+    /// <summary>A section under its heading, written the way <see cref="GetTexts"/> gets it.</summary>
+    internal static string Section(string heading, params string[] tables) =>
+        $"**{heading}**\n{string.Join("\n", tables)}";
+
+    /// <summary>A table's rows in their code block.</summary>
+    internal static string Box(params string[] rows) => $"```\n{string.Join("\n", rows)}\n```";
+
+    /// <summary>A table under a heading of its own.</summary>
+    internal static string Group(string heading, params string[] rows) => $"**{heading}**\n{Box(rows)}";
+
+    /// <summary>
+    /// Gets a report's pieces of text, in order. The spaces that line up a table's columns are written as a colon, so
+    /// that tests of what a report says don't depend on how wide the columns are.
+    /// </summary>
     internal static List<string> GetTexts(IEnumerable<IMessageComponentProperties> report)
     {
         var container = Assert.IsType<ComponentContainerProperties>(Assert.Single(report));
 
-        return container.Components.OfType<TextDisplayProperties>().Select(text => text.Content).ToList();
+        return container.Components
+            .OfType<TextDisplayProperties>()
+            .Select(text => Regex.Replace(text.Content, @"(?<=\S) {2,}(?=\S)", ": "))
+            .ToList();
     }
 }
