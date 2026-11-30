@@ -18,6 +18,7 @@
         <a href="setup.html" aria-current="page">Set up</a>
         <a href="reminders.html">Reminders</a>
         <a href="settings.html">Settings</a>
+        <a href="stats.html">Stats</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -28,7 +29,7 @@
   <main id="main">
     <div class="wrap read">
       <div class="page-head">
-        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 1 of 4</p>
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 1 of 5</p>
         <h1>Set up the bot</h1>
         <p class="lead">Link your Torn API key and let the bot message you. It takes about two minutes.</p>
         <div class="toc">
@@ -49,10 +50,13 @@
       <ol class="steps">
         <li id="create-key">
           <h2>Create a key for the bot</h2>
-          <p>Open <a href="https://www.torn.com/preferences.php#tab=api?step=addNewKey&amp;user=bars,cooldowns&amp;title=Torn%20Discord%20Bot&amp;company=employees&amp;sensitiveData=1">this link</a>. It takes you to Torn's API key form with the name <strong>Torn Discord Bot</strong> already filled in and access to your <strong>bars</strong>, <strong>cooldowns</strong> and <strong>company employees</strong> already selected, with sensitive data included. The company data is used only for the <a href="reminders.html#addiction">company addiction alert</a>.</p>
+          <p>Open <a href="https://www.torn.com/preferences.php#tab=api?step=addNewKey&amp;user=bars,cooldowns,personalstats&amp;title=Torn%20Discord%20Bot&amp;company=employees&amp;sensitiveData=1">this link</a>. It takes you to Torn's API key form with the name <strong>Torn Discord Bot</strong> already filled in and access to your <strong>bars</strong>, <strong>cooldowns</strong>, <strong>personal stats</strong> and <strong>company employees</strong> already selected, with sensitive data included. Personal stats are used for the <a href="stats.html">daily report and <code>/stats</code></a>. Company data is used only to read your own addiction, for those two and the <a href="reminders.html#addiction">company addiction alert</a>.</p>
           <p>Confirm the form on Torn, then copy the 16-character key it gives you.</p>
           <div class="callout ok">
             <p><strong>Already have a key?</strong> A Limited Access key works too.</p>
+          </div>
+          <div class="callout">
+            <p><strong>Registered before the daily report existed?</strong> A key made from the earlier link can't read your personal stats. Create a new one with the link above and run <code>/register</code> again. Your reminders and settings stay as they were.</p>
           </div>
         </li>
 
@@ -61,14 +65,16 @@
           <p>In any channel of a server you share with the bot, type <code>/</code> and pick <strong>register</strong> from the list, then press Enter.</p>
 
           <figure class="shot">
-            <div class="dc" role="img" aria-label="Discord's command picker listing the bot's five commands: register, reminders, settings, verify-key and forget, with register highlighted. The message box shows /register.">
+            <div class="dc" role="img" aria-label="Discord's command picker listing the bot's seven commands: register, reminders, daily-report, stats, settings, verify-key and forget, with register highlighted. The message box shows /register.">
               <div class="dc-bar" aria-hidden="true"><span class="hash">#</span> general</div>
               <div style="height:0.75rem" aria-hidden="true"></div>
               <div class="dc-picker" aria-hidden="true">
                 <div class="title">Commands matching /</div>
-                <div class="row sel"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/register</span><span class="desc">Link your Torn API key so the bot can check your cooldowns, bars and company addiction</span></div>
+                <div class="row sel"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/register</span><span class="desc">Link your Torn API key so the bot can send your reminders and daily report</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/reminders</span><span class="desc">Choose which reminders you get</span></div>
-                <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/settings</span><span class="desc">Change how your reminders behave</span></div>
+                <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/daily-report</span><span class="desc">Show your latest daily report</span></div>
+                <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/stats</span><span class="desc">Show your Torn stats as they are now</span></div>
+                <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/settings</span><span class="desc">Change your reminder and daily report settings</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/verify-key</span><span class="desc">Check your saved Torn API key and resume your reminders</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/forget</span><span class="desc">Delete your stored Torn API key</span></div>
               </div>
@@ -138,13 +144,13 @@
 
         <li id="dms">
           <h2>Allow direct messages</h2>
-          <p>Reminders arrive as direct messages, and Discord only lets the bot message you if the server allows it:</p>
+          <p>Reminders and the daily report arrive as direct messages, and Discord only lets the bot message you if the server allows it:</p>
           <ol>
             <li>Click the server's name at the top of its channel list.</li>
             <li>Open <strong>Privacy Settings</strong>.</li>
             <li>Turn on <strong>Direct Messages</strong>.</li>
           </ol>
-          <p>If the bot can't reach you when a reminder is due, it keeps trying once an hour. When you turn a reminder on, the bot also sends a confirmation message, which tells you straight away whether this is set up right.</p>
+          <p>If the bot can't reach you when a reminder or report is due, it keeps trying once an hour. When you turn a reminder on, the bot also sends a confirmation message, which tells you straight away whether this is set up right.</p>
           <div class="callout warn">
             <p>If the reply to <code>/reminders</code> shows a warning titled <em>"I couldn't send you a direct message"</em>, this setting is the cause.</p>
           </div>

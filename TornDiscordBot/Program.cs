@@ -18,12 +18,14 @@ builder.AddRegistrationDependencies();
 builder.AddTornClient();
 builder.AddMessagingService();
 builder.AddReminderService();
+builder.AddDailyReportService();
 
 builder.Services
     .AddDiscordGateway(options => options.Token = token)
     .AddApplicationCommands()
     .AddComponentInteractions<ModalInteraction, ModalInteractionContext>()
-    .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>();
+    .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>()
+    .AddComponentInteractions<StringMenuInteraction, StringMenuInteractionContext>();
 
 var host = builder.Build();
 
@@ -31,5 +33,6 @@ await host.MigrateDatabaseAsync();
 
 host.MapRegistrationModules();
 host.MapReminderModules();
+host.MapDailyReportModules();
 
 await host.RunAsync();

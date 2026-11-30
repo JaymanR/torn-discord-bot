@@ -3,6 +3,7 @@ using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.Reminders;
 
@@ -13,6 +14,7 @@ public class QuietHoursFormSubmissionModal(
     IRegisteredUserRepository users,
     IQuietHoursRepository quietHours,
     IReminderRepository reminders,
+    IDailyReportRepository dailyReports,
     TimeProvider time) : ComponentInteractionModule<ModalInteractionContext>
 {
     /// <summary>Gives the ticked days the chosen quiet hours, and saves the chosen time zone.</summary>
@@ -29,8 +31,9 @@ public class QuietHoursFormSubmissionModal(
     public Task SubmitClearedDaysAsync() => ChangeAsync(before => before.WithoutDays(GetTickedDays()));
 
     /// <summary>
-    /// Saves a change to quiet hours and updates the panel to show it. The user's reminders are made due, so any held
-    /// under the old hours are looked at again. A user who is no longer registered is privately told to register first.
+    /// Saves a change to quiet hours and updates the panel to show it. The user's reminders and daily report are made
+    /// due, so any held under the old hours are looked at again. A user who is no longer registered is privately told
+    /// to register first.
     /// </summary>
     private async Task ChangeAsync(Func<QuietHours, QuietHours> change)
     {
@@ -44,13 +47,17 @@ public class QuietHoursFormSubmissionModal(
         var after = change(before);
         await quietHours.SaveAsync(Context.User.Id, after);
         await reminders.MakeDueAsync(Context.User.Id);
+        await dailyReports.MakeDueAsync(Context.User.Id);
 
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
         var notice = SettingsPanelBuilder.DescribeQuietHoursChange(before, after);
 
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
 
-        await RespondAsync(SettingsPanelBuilder.CreateUpdate(snooze, after, threshold, time.GetUtcNow(), notice));
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
+
+        await RespondAsync(SettingsPanelBuilder.CreateUpdate(
+            snooze, after, threshold, isDailyReportOn, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the ticked days from the submitted form.</summary>

@@ -18,6 +18,7 @@
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
         <a href="settings.html">Settings</a>
+        <a href="stats.html">Stats</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html" aria-current="page">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -52,9 +53,10 @@
         <li>Company addiction is checked once a day, at <strong>18:20 TCT</strong>, and straight away when you turn the alert on or change the threshold. Torn records it between 18:00 and 18:15.</li>
       </ul>
       <p>A reminder that falls due during your <a href="settings.html#quiet-hours">quiet hours</a> is sent when they end, if it still applies.</p>
+      <p>The <a href="stats.html">daily report</a> reads your stats at <strong>00:05 TCT</strong> and sends the report then, or when your quiet hours end. <code>/stats</code> reads them when you run it or use its button or menu, and <a href="stats.html#compare">comparing</a> also asks Torn for earlier values.</p>
 
       <h2 id="retries">When something goes wrong</h2>
-      <p>The bot never gives up on you. It tries again later, and how long it waits depends on the problem:</p>
+      <p>The bot never gives up on you. For reminders and the daily report, it tries again later, and how long it waits depends on the problem:</p>
       <div class="table-scroll">
         <table>
           <thead><tr><th>Problem</th><th>Next try</th></tr></thead>
@@ -62,6 +64,7 @@
             <tr><td>Torn can't be reached or returns an error</td><td>5 minutes</td></tr>
             <tr><td>Torn rejects your key, or the key lacks access</td><td>30 minutes</td></tr>
             <tr><td>The bot can't send you a direct message</td><td>1 hour</td></tr>
+            <tr><td>Sending a daily report fails for another reason</td><td>5 minutes</td></tr>
           </tbody>
         </table>
       </div>
@@ -74,7 +77,7 @@
         <div class="card"><h3>Kept out of logs</h3><p>It's sent to Torn in a request header, so it isn't part of a web address, and it isn't written to the logs.</p></div>
         <div class="card"><h3>Yours to remove</h3><p><code>/forget</code> deletes it from the bot's database. You can also revoke it in your Torn API settings.</p></div>
       </div>
-      <p>The bot asks for your <strong>cooldowns</strong>, <strong>bars</strong> and <strong>company employees</strong>, with sensitive data included so it can read your addiction. A Limited Access key works too. The bot's replies to its commands are visible only to you. Read the full <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>.</p>
+      <p>The bot asks for your <strong>cooldowns</strong>, <strong>bars</strong>, <strong>personal stats</strong> and <strong>company employees</strong>, with sensitive data included so it can read your private stats and your addiction. A Limited Access key works too. The bot's replies to its commands are visible only to you, apart from <a href="stats.html#who-sees">what <code>/daily-report</code> and <code>/stats</code> show</a>. Read the full <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>.</p>
 
       <h2 id="troubleshooting">Troubleshooting: "why no message?"</h2>
       <p>Work down this list:</p>
@@ -89,6 +92,7 @@
         <li><strong>Can the bot message you?</strong> Allow direct messages from server members in the server's privacy settings. The bot retries every hour. See <a href="setup.html#dms">Allow direct messages</a>.</li>
         <li><strong>Is your key still good?</strong> If you paused it on Torn, unpause it and run <code>/verify-key</code>.</li>
         <li><strong>Did you act already?</strong> If you started a new cooldown or spent from the bar, the bot noticed (within about 5 minutes) and began a fresh cycle.</li>
+        <li><strong>Waiting for a daily report?</strong> It has to be <a href="stats.html#turn-on">turned on</a>, and the first one comes after the next 00:05 TCT. Your quiet hours hold it, too.</li>
       </ol>
 
       <h2 id="self-host">Run your own copy</h2>

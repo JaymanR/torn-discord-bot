@@ -21,6 +21,12 @@ public class RegisteredUser
     /// <summary>The company addiction at which the user wants to be told about it.</summary>
     public int AddictionThreshold { get; set; } = Models.Reminders.AddictionThreshold.Default;
 
+    /// <summary>Whether the user last chose to see every stat that changed in their daily report.</summary>
+    public bool IsDailyReportDetailed { get; set; }
+
+    /// <summary>Whether the user last chose to see every stat with <c>/stats</c> instead of the summary.</summary>
+    public bool IsStatsDetailed { get; set; }
+
     /// <summary>The IANA name of the time zone that the user's quiet hours are in.</summary>
     public string TimeZoneId { get; set; } = QuietHours.TornTimeZoneId;
 }

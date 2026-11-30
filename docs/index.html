@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Torn Discord Bot - Cooldown, energy, nerve and addiction reminders</title>
-  <meta name="description" content="A Discord bot for Torn that sends you a direct message when your drug or booster cooldown ends, your energy or nerve bar is full, or your company addiction reaches a limit you set.">
+  <title>Torn Discord Bot - Reminders, daily report and stats</title>
+  <meta name="description" content="A Discord bot for Torn that sends you a direct message when your drug or booster cooldown ends, your energy or nerve bar is full, or your company addiction reaches a limit you set, plus a daily report of what changed on your account.">
   <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <meta property="og:title" content="Torn Discord Bot">
-  <meta property="og:description" content="Direct-message reminders for your Torn cooldowns, energy, nerve and company addiction.">
+  <meta property="og:description" content="Direct-message reminders for your Torn cooldowns, energy, nerve and company addiction, and a daily report of your stats.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jaymanr.github.io/torn-discord-bot/">
   <meta property="og:image" content="https://jaymanr.github.io/torn-discord-bot/assets/og.png">
@@ -24,6 +24,7 @@
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
         <a href="settings.html">Settings</a>
+        <a href="stats.html">Stats</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -37,7 +38,7 @@
         <div>
           <p class="eyebrow">A Discord bot for Torn</p>
           <h1>Stop checking Torn. Let it message you.</h1>
-          <p class="lead">Get a direct message when your drug or booster cooldown ends, your energy or nerve bar is full, or your company addiction reaches a limit you set, with a button straight to the right Torn page.</p>
+          <p class="lead">Get a direct message when your drug or booster cooldown ends, your energy or nerve bar is full, or your company addiction reaches a limit you set, with a button straight to the right Torn page. It can also report each day what changed on your account.</p>
           <div class="cta">
             <a class="btn primary" href="setup.html">Set it up in 3 steps</a>
             <a class="btn" href="reminders.html">See the reminders</a>
@@ -86,7 +87,7 @@
           <div class="card">
             <span class="step-num">1</span>
             <h3>Create a key</h3>
-            <p>One click opens Torn's key form, pre-filled to ask for your cooldowns, bars and company employees. A Limited Access key works too.</p>
+            <p>One click opens Torn's key form, pre-filled to ask for your cooldowns, bars, personal stats and company employees. A Limited Access key works too.</p>
           </div>
           <div class="card">
             <span class="step-num">2</span>
@@ -139,10 +140,30 @@
       </div>
     </section>
 
-    <section class="soft" id="commands">
+    <section class="soft" id="stats">
       <div class="wrap">
-        <h2>Five commands</h2>
-        <p class="sub">The bot's replies to these commands are visible only to you.</p>
+        <h2>Your day, and your numbers</h2>
+        <p class="sub">See how your account is doing without opening a page for each stat.</p>
+        <div class="grid cols-2">
+          <div class="card">
+            <h3>Daily report</h3>
+            <p>A direct message after the Torn day ends with what changed: networth, battle stats, crimes, fights and more. It's off until you turn it on.</p>
+            <div class="tags"><span class="tag">Buttons: Show details, Show summary</span></div>
+          </div>
+          <div class="card">
+            <h3><code>/stats</code></h3>
+            <p>Your numbers as Torn reports them right now, which you can compare with 1 day to 1 year ago. In a server channel, private stats such as battle stats are left out.</p>
+            <div class="tags"><span class="tag">Buttons: Show details, Show summary</span><span class="tag">Menu: compare with an earlier time</span></div>
+          </div>
+        </div>
+        <p style="margin-top:1.25rem"><a href="stats.html"><strong>See the daily report and stats &rarr;</strong></a></p>
+      </div>
+    </section>
+
+    <section id="commands">
+      <div class="wrap">
+        <h2>Seven commands</h2>
+        <p class="sub">The bot's replies to these commands are visible only to you, apart from what <code>/daily-report</code> and <code>/stats</code> show.</p>
         <div class="card" style="padding:0.5rem 0.75rem">
           <div class="table-scroll">
             <table>
@@ -151,8 +172,10 @@
                 <tr><td><code>/register</code></td><td>Links your Torn API key. Run it again to replace the key.</td><td><a href="setup.html">Set up</a></td></tr>
                 <tr><td><code>/reminders</code></td><td>Opens a form to turn reminders on or off.</td><td><a href="reminders.html">Reminders</a></td></tr>
                 <tr><td><code>/verify-key</code></td><td>Checks your saved key and, if it works, resumes your reminders.</td><td><a href="keys.html#verify">Your API key</a></td></tr>
-                <tr><td><code>/settings</code></td><td>Shows your settings, where you can change snooze, quiet hours and the addiction threshold.</td><td><a href="settings.html">Settings</a></td></tr>
-                <tr><td><code>/forget</code></td><td>Deletes your stored API key and your reminder settings.</td><td><a href="keys.html#forget">Your API key</a></td></tr>
+                <tr><td><code>/settings</code></td><td>Shows your settings, where you can change snooze, quiet hours and the addiction threshold, and turn the daily report on or off.</td><td><a href="settings.html">Settings</a></td></tr>
+                <tr><td><code>/daily-report</code></td><td>Shows your latest daily report again, in the channel.</td><td><a href="stats.html#again">Stats</a></td></tr>
+                <tr><td><code>/stats</code></td><td>Shows your stats as they are now, in the channel.</td><td><a href="stats.html#stats">Stats</a></td></tr>
+                <tr><td><code>/forget</code></td><td>Deletes your stored API key, your settings and your saved stats.</td><td><a href="keys.html#forget">Your API key</a></td></tr>
               </tbody>
             </table>
           </div>
@@ -160,7 +183,7 @@
       </div>
     </section>
 
-    <section id="privacy">
+    <section class="soft" id="privacy">
       <div class="wrap">
         <h2>Your key stays yours</h2>
         <div class="grid cols-3" style="margin-top:1.25rem">

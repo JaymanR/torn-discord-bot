@@ -132,6 +132,25 @@ public sealed class RegisteredUserRepository(IDbContextFactory<BotDbContext> dbF
     }
 
     /// <inheritdoc />
+    public async Task<bool> IsStatsDetailedAsync(ulong discordUserId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        return await db.RegisteredUsers
+            .AnyAsync(u => u.DiscordUserId == discordUserId && u.IsStatsDetailed);
+    }
+
+    /// <inheritdoc />
+    public async Task SaveStatsDetailedAsync(ulong discordUserId, bool isDetailed)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        await db.RegisteredUsers
+            .Where(u => u.DiscordUserId == discordUserId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.IsStatsDetailed, isDetailed));
+    }
+
+    /// <inheritdoc />
     public async Task<bool> DeleteAsync(ulong discordUserId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();

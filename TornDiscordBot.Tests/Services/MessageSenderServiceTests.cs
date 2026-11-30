@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using NetCord;
 using NetCord.Rest;
 using TornDiscordBot.Models;
 using TornDiscordBot.Services;
@@ -50,6 +51,20 @@ public sealed class MessageSenderServiceTests
                 Assert.EndsWith("/channels/1000/messages", request.Path);
                 Assert.Contains("Hello", request.Body);
             });
+    }
+
+    [Fact]
+    public async Task TrySendDirectComponentsAsync_SendsTheComponentsToTheUser()
+    {
+        var discord = new FakeDiscord(HttpStatusCode.OK, SentMessageJson);
+
+        var sent = await CreateSender(discord)
+            .TrySendDirectComponentsAsync(UserId, [new TextDisplayProperties("Your report")]);
+
+        Assert.True(sent);
+        var body = discord.Requests[^1].Body;
+        Assert.Contains("Your report", body);
+        Assert.Contains($"\"flags\":{(int)MessageFlags.IsComponentsV2}", body);
     }
 
     [Fact]

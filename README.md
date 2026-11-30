@@ -2,17 +2,19 @@
 
 A Discord bot for [Torn](https://www.torn.com), a text-based online role-playing game. It sends players a direct
 message when in-game cooldown timers end, when their energy or nerve is full, or when their company addiction
-reaches a limit they set. Link your Torn API key, pick your reminders, and the bot does the checking.
+reaches a limit they set, and a daily report of what changed on their account. Link your Torn API key, pick what you
+want, and the bot does the checking.
 
 **[Website and step-by-step tutorials](https://jaymanr.github.io/torn-discord-bot/)**
 
 ## Getting started
 
-1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&user=bars,cooldowns&title=Torn%20Discord%20Bot&company=employees&sensitiveData=1),
-   which asks for your cooldowns, bars and company employees, with sensitive data included. A Limited Access key
-   works too.
+1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&user=bars,cooldowns,personalstats&title=Torn%20Discord%20Bot&company=employees&sensitiveData=1),
+   which asks for your cooldowns, bars, personal stats and company employees, with sensitive data included. A
+   Limited Access key works too.
 2. Run `/register` and paste the key into the form that opens. The form has the same link.
 3. Run `/reminders`, tick the reminders you want and submit the form.
+4. For the [daily report](#daily-report), run `/settings` and press **Turn on** beside it.
 
 The bot has to share a server with you, and that server's privacy settings must allow direct messages from server
 members.
@@ -24,10 +26,12 @@ members.
 | `/register` | Links your Torn API key. Run it again to replace the key. |
 | `/reminders` | Opens a form to turn reminders on or off. You need to register first. |
 | `/verify-key` | Checks your saved key and, if it works, resumes your reminders. |
-| `/settings` | Shows your settings, where you can change [snooze](#snooze), [quiet hours](#quiet-hours) and the [addiction threshold](#company-addiction). You need to register first. |
-| `/forget` | Deletes your stored API key and your reminder settings. |
+| `/settings` | Shows your settings, where you can change [snooze](#snooze), [quiet hours](#quiet-hours) and the [addiction threshold](#company-addiction), and turn the [daily report](#daily-report) on or off. You need to register first. |
+| `/daily-report` | Shows your latest [daily report](#daily-report) again, for everyone in the channel to see. |
+| `/stats` | Shows your [stats](#stats) as Torn reports them now, for everyone in the channel to see. You need to register first. |
+| `/forget` | Deletes your stored API key, your settings and your saved stats. |
 
-The bot's replies to these commands are visible only to you.
+The bot's replies to these commands are visible only to you, apart from what `/daily-report` and `/stats` show.
 
 ## Reminders
 
@@ -85,7 +89,8 @@ if you add repeats.
 
 ### Quiet hours
 
-Quiet hours are times when the bot holds your reminders. They're off until you set them. Run `/settings`:
+Quiet hours are times when the bot holds your reminders and daily report. They're off until you set them. Run
+`/settings`:
 
 - **Set hours** gives the days you tick the same start and end time, and sets your time zone. Each day can have
   different hours, so run it again for the other days.
@@ -123,6 +128,69 @@ you've registered a new one. The reply to `/reminders` also tells you, each time
 ticked.
 
 After unpausing a key, press **Check my key** or run `/verify-key` to resume your reminders straight away.
+
+## Daily report
+
+A direct message about what changed on your account since the day before. It's off until you turn it on in
+`/settings`.
+
+You get the summary first. Press **Show details** under a report for every stat that changed, and **Show summary**
+to go back. The next report comes in the version you picked last.
+
+The summary is one short table:
+
+- Networth and how it changed
+- Battle stats gained
+- Crimes committed
+- Attacks and defends
+- Xanax and refills used
+- Company addiction and overdoses
+
+The detailed report has every stat that changed, under these headings:
+
+| Section | What it shows |
+|---|---|
+| Money | Networth and its biggest changes, money mugged, bazaar and item market sales, stock profit |
+| Training | Battle stat and work stat gains, with the Xanax, refills, drinks and boosters you used |
+| Crimes | Crimes committed, by kind, and crime skill gains |
+| Combat | Attacks and defends, Elo, faction respect and ranked war hits |
+| Activity | Time played, busts, revives, bounties, missions, races and travel |
+| Mishaps | Company addiction, overdoses, rehabs, and times hospitalized or jailed |
+
+Anything that didn't change is left out, apart from networth and any company addiction.
+
+- The bot reads your stats at 00:05 TCT and sends the report then, or when your quiet hours end. Each report says
+  what period it covers.
+- Turning it on saves your stats straight away, so the first report covers the time from then until the next 00:05.
+- `/daily-report` shows the latest report again, in the version you picked last. The reply stays in the channel.
+  Battle stats, work stats, stock profit, company addiction and the networth breakdown are only included when you
+  use it in a direct message with the bot.
+- To work out the changes, the bot saves your last two sets of these stats. Turning the report off deletes them.
+- That means the button works only on your newest report, and only you can press it. Pressing it on an older one
+  says that its stats are no longer saved.
+- Company addiction is left out if you're not in a company and have none to show, or Torn doesn't send it.
+- The key needs your personal stats with sensitive data, or Limited Access. A key made for the bot before the daily
+  report existed doesn't have them, so create a new one and run `/register`.
+
+## Stats
+
+`/stats` shows your numbers as Torn reports them at that moment, with changes only when you ask to compare. It covers
+the same things as the [daily report](#daily-report).
+
+- You get the summary the first time. Press **Show details** under it for every stat, and **Show summary** to go
+  back. The next `/stats` uses the one you chose last.
+- Pick a time from the menu under the summary to compare with 1 day, 1 week, 1 month, 3 months or 1 year ago. The
+  table then shows what each stat was, what it is now and the percentage it changed by, with shorter names and large
+  amounts shortened. **Current** goes back to the plain summary.
+- The earlier numbers come from Torn, which keeps them by day, so the reply says which date it compared with. A stat
+  Torn has no earlier value for shows a dash instead, as company addiction always does.
+- The detailed version has no comparison. Switching versions goes back to current numbers.
+- Only the person who ran the command can use the button and menu, and each use reads the stats from Torn again.
+- The reply stays in the channel. Battle stats, work stats, stock profit, company addiction and the networth
+  breakdown are only included when you use it in a direct message with the bot.
+- Your stats aren't saved, and it doesn't change what the next daily report counts from.
+- It works with the daily report off. The view you pick here is separate from the daily report's.
+- Your key needs the same access as for the daily report.
 
 ## Your API key
 

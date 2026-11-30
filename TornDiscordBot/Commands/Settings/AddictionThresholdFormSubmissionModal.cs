@@ -4,6 +4,7 @@ using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.Reminders;
 
@@ -14,6 +15,7 @@ public class AddictionThresholdFormSubmissionModal(
     IRegisteredUserRepository users,
     IQuietHoursRepository quietHours,
     IReminderRepository reminders,
+    IDailyReportRepository dailyReports,
     TimeProvider time) : ComponentInteractionModule<ModalInteractionContext>
 {
     /// <summary>
@@ -53,7 +55,10 @@ public class AddictionThresholdFormSubmissionModal(
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
         var quiet = await quietHours.GetAsync(Context.User.Id);
 
-        await RespondAsync(SettingsPanelBuilder.CreateUpdate(snooze, quiet, after, time.GetUtcNow(), notice));
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
+
+        await RespondAsync(SettingsPanelBuilder.CreateUpdate(
+            snooze, quiet, after, isDailyReportOn, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads what the user typed in the form.</summary>

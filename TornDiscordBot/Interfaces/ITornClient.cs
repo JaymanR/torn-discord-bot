@@ -25,4 +25,19 @@ public interface ITornClient
     /// <param name="apiKey">The owner's Torn API key.</param>
     /// <returns>The addiction if it could be read, with the status of the key.</returns>
     Task<CompanyAddictionResult> GetCompanyAddictionAsync(string apiKey);
+
+    /// <summary>Gets the personal stats that the daily report uses.</summary>
+    /// <param name="apiKey">The owner's Torn API key.</param>
+    /// <returns>The stats if Torn returned them, with the status of the key.</returns>
+    Task<PersonalStatsResult> GetPersonalStatsAsync(string apiKey);
+
+    /// <summary>Gets what some of the key owner's personal stats were on an earlier date.</summary>
+    /// <param name="apiKey">The owner's Torn API key.</param>
+    /// <param name="date">The date to get them for. Torn rounds it to the nearest day.</param>
+    /// <param name="stats">
+    /// The paths of the stats, each of which is in <see cref="PersonalStats.HistoryNames"/>.
+    /// </param>
+    /// <returns>The values Torn had, with the status of the key.</returns>
+    Task<PersonalStatsHistoryResult> GetPersonalStatsAtDateAsync(
+        string apiKey, DateTimeOffset date, IReadOnlyCollection<string> stats);
 }

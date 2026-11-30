@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily report and stats - Torn Discord Bot</title>
+  <meta name="description" content="Get a daily direct message about what changed on your Torn account, see it again with /daily-report, or check your current numbers with /stats and compare them with earlier ones.">
+  <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/bot.svg" alt="" width="28" height="28">Torn Discord Bot</a>
+      <nav aria-label="Main">
+        <a href="setup.html">Set up</a>
+        <a href="reminders.html">Reminders</a>
+        <a href="settings.html">Settings</a>
+        <a href="stats.html" aria-current="page">Stats</a>
+        <a href="keys.html">Your API key</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap read">
+      <div class="page-head">
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 4 of 5</p>
+        <h1>Daily report and stats</h1>
+        <p class="lead">Get a message each day about what changed on your account, or check your numbers whenever you like.</p>
+        <div class="toc">
+          <strong>On this page</strong>
+          <ol>
+            <li><a href="#turn-on">Turn on the daily report</a></li>
+            <li><a href="#report">What the report shows</a></li>
+            <li><a href="#detail">Summary or detailed</a></li>
+            <li><a class="with-cmd" href="#again"><span>See it again with</span> <code>/daily-report</code></a></li>
+            <li><a class="with-cmd" href="#stats"><span>Check your numbers with</span> <code>/stats</code></a></li>
+            <li><a href="#compare">Compare with an earlier time</a></li>
+            <li><a href="#who-sees">Who can see your stats</a></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <p><strong>Before you start:</strong> you need to have <a href="setup.html">registered your key</a>, and the key has to read your personal stats. A key made from the bot's link before the daily report existed doesn't, so <a href="setup.html#create-key">create a new one</a> and run <code>/register</code> again.</p>
+      </div>
+
+      <ol class="steps">
+        <li id="turn-on">
+          <h2>Turn on the daily report</h2>
+          <p>The report is off until you turn it on. Run <a href="settings.html"><code>/settings</code></a> and press <strong>Turn on</strong> beside <strong>Daily report</strong>.</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="The daily report part of the settings panel while it is on. It says the report is on, sent by direct message after the Torn day ends at 00:05 TCT or when your quiet hours end, with a Turn off button.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 1:20 PM</span></div>
+                  <div class="dc-box">
+                    <div class="dc-row">
+                      <div><div class="title">Daily report</div>On. Sent by direct message after the Torn day ends, at 00:05 TCT, or when your quiet hours end. Run <code>/daily-report</code> to see the latest one again.</div>
+                      <span class="dc-btn">Turn off</span>
+                    </div>
+                    <div class="dc-sub">Daily report on.</div>
+                  </div>
+                  <div class="only">Only you can see this</div>
+                </div></div>
+              </div>
+            </div>
+            <figcaption>Only the daily report part of the panel is shown.</figcaption>
+          </figure>
+
+          <ul>
+            <li>The bot also sends you a direct message to confirm it. If it can't, or your key can't read your stats, a warning box under the panel says what to fix.</li>
+            <li>Your stats are saved straight away, so the first report covers the time from then until the next 00:05 TCT.</li>
+            <li>Press <strong>Turn off</strong> to stop the report. Your saved stats are deleted.</li>
+          </ul>
+        </li>
+
+        <li id="report">
+          <h2>What the report shows</h2>
+          <p>Just after the Torn day ends, the bot reads your stats and messages you what changed since the day before. The summary looks like this:</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Direct message titled 'Daily report' with a table: networth 1.25 billion dollars, networth change up 12.4 million, battle stats up 48,000 or 0.8 percent, 64 crimes, 7 attacks won, 1 attack lost, 2 attack assists, 1 defend won, 3 defends lost, 3 Xanax, 1 energy refill, 1 nerve refill, and company addiction 15, up 3. It has a Show details button.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-msg has-table"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 12:05 AM</span></div>
+                  <div class="dc-box">
+                    <div><div class="heading">Daily report</div><div class="dc-sub">November 29, 2026 at 12:05 AM to November 30, 2026 at 12:05 AM</div></div>
+                    <hr class="dc-hr">
+<pre>Networth          $1.25b
+Networth change  +$12.4m
+Battle stats     +48,000 (+0.8%)
+Crimes                64
+Attacks won            7
+Attacks lost           1
+Attack assists         2
+Defends won            1
+Defends lost           3
+Xanax                  3
+Energy refills         1
+Nerve refills          1
+Company addiction     15 (+3)</pre>
+                    <div class="dc-btns"><span class="dc-btn">Show details</span></div>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+            <figcaption>The numbers are examples. The times appear on your own clock.</figcaption>
+          </figure>
+
+          <ul>
+            <li>The summary covers networth, battle stats, crimes, attacks and defends, Xanax and refills, company addiction and overdoses.</li>
+            <li>Anything that didn't change is left out, apart from networth and any company addiction.</li>
+            <li>The report is sent once. <a href="settings.html#snooze">Snooze</a> doesn't repeat it.</li>
+            <li>During your <a href="settings.html#quiet-hours">quiet hours</a> it waits until they end. Each report says what period it covers.</li>
+            <li>If it can't be delivered, the bot tries again. A report still waiting when the next one is ready is replaced by it.</li>
+          </ul>
+        </li>
+
+        <li id="detail">
+          <h2>Summary or detailed</h2>
+          <p>You get the summary first. The button under a report switches between the two views.</p>
+          <ul>
+            <li>Press <strong>Show details</strong> for every stat that changed, and <strong>Show summary</strong> to go back. The message changes where it is.</li>
+            <li>The next report, and <code>/daily-report</code>, use the view you picked last.</li>
+            <li>Only you can use the button on your report. Anyone else is told privately to run <code>/daily-report</code> to see their own.</li>
+            <li>The button uses your saved stats, so it works only on your newest report. An earlier one stops switching once newer stats are read, even if the new report is still waiting for your quiet hours to end.</li>
+          </ul>
+          <p>The detailed view puts every stat that changed under headings, with related stats grouped in boxes of their own:</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Heading</th><th>What it shows</th></tr></thead>
+              <tbody>
+                <tr><td>Money</td><td>Networth, the three parts of it that changed most, money mugged, bazaar and item market sales, stock profit</td></tr>
+                <tr><td>Training</td><td>Battle stat and work stat gains, and the Xanax, refills, drinks, boosters and other items used, with company trains</td></tr>
+                <tr><td>Crimes</td><td>Crimes committed, with the four kinds and four crime skills that rose most</td></tr>
+                <tr><td>Combat</td><td>Elo, faction respect, ranked war hits, attacks and defends</td></tr>
+                <tr><td>Activity</td><td>Time played, activity streak, busts, revives, bounties, missions, races and travel</td></tr>
+                <tr><td>Mishaps</td><td>Company addiction, overdoses, rehabs, and times hospitalized or jailed</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>If a report can't switch, only you see the reason:</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>The bot says</th><th>What to do</th></tr></thead>
+              <tbody>
+                <tr><td>The stats for this report are no longer saved, so it can't change. <code>/daily-report</code> shows your latest one.</td><td><a href="#again">See your latest report</a>.</td></tr>
+                <tr><td>The daily report is off, so this one can't change. Turn it on in <code>/settings</code>.</td><td><a href="#turn-on">Turn on the report</a>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </li>
+
+        <li id="again">
+          <h2>See it again with <code>/daily-report</code></h2>
+          <p>Run <code>/daily-report</code> to see your latest report again, in the view you picked last and with the same <a href="#detail">button</a>. <strong>The reply stays in the channel</strong> for others to see, with <a href="#who-sees">private stats left out</a> unless you use it in your direct messages with the bot.</p>
+          <p>If there's nothing to show, only you see the reason:</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>The bot says</th><th>What to do</th></tr></thead>
+              <tbody>
+                <tr><td>Link your Torn API key with <code>/register</code> first.</td><td>Run <a href="setup.html"><code>/register</code></a>.</td></tr>
+                <tr><td>The daily report is off. Turn it on in <code>/settings</code>.</td><td><a href="#turn-on">Turn on the report</a>.</td></tr>
+                <tr><td>There's no report yet. The first one comes after the next 00:05 TCT. <code>/stats</code> shows your numbers now.</td><td>Wait for the first report.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </li>
+
+        <li id="stats">
+          <h2>Check your numbers with <code>/stats</code></h2>
+          <p>Run <code>/stats</code> to see your stats as Torn reports them right now, with money in full. It works with the daily report off, and its summary can be <a href="#compare">compared with an earlier time</a>.</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Reply to /stats in a server channel, titled 'Stats', with a table: networth 1,250,000,000 dollars, 1,064 crimes, 512 attacks won, 41 attacks lost, 27 attack assists, 12 defends won, 30 defends lost, 313 Xanax, 80 energy refills, 25 nerve refills and 4 overdoses. It says private stats are left out here, and has a menu set to Current above a Show details button.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/stats</span></div>
+                <div class="dc-msg has-table"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 4:30 PM</span></div>
+                  <div class="dc-box">
+                    <div><div class="heading">Stats</div><div class="dc-sub">November 30, 2026 at 4:30 PM</div></div>
+                    <hr class="dc-hr">
+<pre>Networth  $1,250,000,000
+Crimes             1,064
+Attacks won          512
+Attacks lost          41
+Attack assists        27
+Defends won           12
+Defends lost          30
+Xanax                313
+Energy refills        80
+Nerve refills         25
+Overdoses              4</pre>
+                    <div class="dc-sub">Private stats are left out here. Use <code>/stats</code> in a direct message with me to see them.</div>
+                    <div class="dc-select">Current</div>
+                    <div class="dc-btns"><span class="dc-btn">Show details</span></div>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+            <figcaption>In a server channel. In your direct messages with the bot, battle stats and company addiction are there too.</figcaption>
+          </figure>
+
+          <ul>
+            <li>Press <strong>Show details</strong> for every stat, and <strong>Show summary</strong> to go back. The next <code>/stats</code> opens the view you picked last.</li>
+            <li>Each use of the button or the menu reads your stats from Torn again.</li>
+            <li>Only the person who ran the command can use its button and menu. Anyone else is told privately to run <code>/stats</code> themselves.</li>
+            <li>The view you pick here is separate from the daily report's.</li>
+            <li>Running it doesn't save your stats, or change what your next daily report counts from.</li>
+          </ul>
+          <p>If Torn doesn't send your stats, the bot says <em>"I couldn't get your stats from Torn. Try again in a moment, or run <code>/verify-key</code> to check your key."</em> If your key is the cause, you see the warning <em>"Your API key can't read all your stats"</em> with a button to create a key.</p>
+        </li>
+
+        <li id="compare">
+          <h2>Compare with an earlier time</h2>
+          <p>The menu under the <code>/stats</code> summary starts at <strong>Current</strong>. Pick <strong>Compare with 1 day ago</strong>, or 1 week, 1 month, 3 months or 1 year, and the reply changes to show what each stat was then, what it is now, and the percentage it changed by.</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Reply to /stats in a server channel comparing with 1 week earlier, with columns for then, now and change. Networth went from 1.18 to 1.25 billion dollars, up 5.93 percent. Crimes 1,002 to 1,064, attacks won 489 to 512, attacks lost 38 to 41, attack assists 25 to 27, defends won unchanged at 12, defends lost 27 to 30, Xanax 296 to 313, energy refills 73 to 80, nerve refills 22 to 25 and overdoses unchanged at 4. The menu is set to Compare with 1 week ago, above a Show details button.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-msg has-table"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 4:30 PM</span></div>
+                  <div class="dc-box">
+                    <div><div class="heading">Stats</div><div class="dc-sub">November 30, 2026 at 4:30 PM<br>Changes since November 23, 2026 at 4:30 PM</div></div>
+                    <hr class="dc-hr">
+<pre>            Then     Now  Change
+Networth  $1.18b  $1.25b  +5.93%
+Crimes     1,002   1,064  +6.19%
+Atk won      489     512   +4.7%
+Atk lost      38      41  +7.89%
+Assists       25      27     +8%
+Def won       12      12      0%
+Def lost      27      30  +11.1%
+Xanax        296     313  +5.74%
+E refills     73      80  +9.59%
+N refills     22      25  +13.6%
+Overdoses      4       4      0%</pre>
+                    <div class="dc-sub">Private stats are left out here. Use <code>/stats</code> in a direct message with me to see them.</div>
+                    <div class="dc-select">Compare with 1 week ago</div>
+                    <div class="dc-btns"><span class="dc-btn">Show details</span></div>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+            <figcaption>In a server channel. The numbers are examples, and the times appear on your own clock.</figcaption>
+          </figure>
+
+          <ul>
+            <li>Names are shortened to fit the columns: <strong>Battle</strong> is battle stats, <strong>Atk</strong> is attacks, <strong>Def</strong> is defends, and <strong>E</strong> and <strong>N refills</strong> are energy and nerve refills. Large amounts are shortened too.</li>
+            <li>The earlier numbers come from Torn, which keeps them by day, so 1 day ago may not be exactly 24 hours. <strong>Changes since</strong> shows the date of the numbers Torn sent.</li>
+            <li>A dash means there's nothing to show. Torn keeps no earlier values of company addiction and may have none for another stat, and there's no percentage for a stat that rose from zero.</li>
+            <li>A very small change shows as <strong>+0%</strong> or <strong>-0%</strong>, and a very large one as <strong>999%+</strong>.</li>
+            <li>Only the summary compares. If <code>/stats</code> opens the detailed view, press <strong>Show summary</strong> to get the menu.</li>
+            <li>Pick <strong>Current</strong> to go back to the plain summary. Switching views, or running <code>/stats</code> again, starts there too.</li>
+          </ul>
+          <p>If Torn doesn't send the earlier numbers, you see the current ones and only you see the reason:</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>The bot says</th><th>What to do</th></tr></thead>
+              <tbody>
+                <tr><td>I couldn't get your earlier stats from Torn. Try again in a moment.</td><td>Pick the time again shortly.</td></tr>
+                <tr><td>Torn didn't send any of your stats from then. Try a more recent time.</td><td>Pick a more recent time.</td></tr>
+                <tr><td>The warning <em>"Your API key can't read all your stats"</em></td><td><a href="setup.html#create-key">Create a new key</a> and run <code>/register</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </li>
+
+        <li id="who-sees">
+          <h2>Who can see your stats</h2>
+          <p>The daily report comes to you by direct message. Replies to <code>/stats</code> and <code>/daily-report</code> are posted where you use them, so what they include depends on the place:</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Stats</th><th>Direct message with the bot</th><th>Anywhere else</th></tr></thead>
+              <tbody>
+                <tr><td>Battle stats and work stats</td><td>Shown</td><td>Left out</td></tr>
+                <tr><td>The breakdown of your networth</td><td>Shown</td><td>Left out</td></tr>
+                <tr><td>Stock profit and company addiction</td><td>Shown</td><td>Left out</td></tr>
+                <tr><td>Everything else, including total networth, crimes, fights and items used</td><td>Shown</td><td>Shown</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>In a detailed view outside your direct messages, the Training heading becomes <strong>Items used</strong>, as that's what's left under it.</p>
+          <div class="callout warn">
+            <p>A reply in a channel stays there until the message is deleted. <a href="keys.html#forget"><code>/forget</code></a> doesn't remove messages already sent.</p>
+          </div>
+          <p>The <a href="privacy.html">Privacy Policy</a> says what the bot saves and for how long.</p>
+        </li>
+      </ol>
+
+      <div class="next">
+        <a href="settings.html">&larr; Change your settings</a>
+        <a href="keys.html"><strong>Next: keep your key healthy &rarr;</strong></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">Source on GitHub</a>
+      </div>
+      <p>An unofficial, community-made tool. It isn't affiliated with or endorsed by Torn or Discord. Screens on this site are illustrations of the bot's real messages.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -8,6 +8,7 @@ using NetCord;
 using NetCord.Hosting.Gateway;
 using NetCord.Hosting.Services.ApplicationCommands;
 using NetCord.Hosting.Services.ComponentInteractions;
+using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Extensions.Startup;
@@ -103,11 +104,13 @@ public sealed class StartupTests : IDisposable
             .AddDiscordGateway()
             .AddApplicationCommands()
             .AddComponentInteractions<ModalInteraction, ModalInteractionContext>()
-            .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>();
+            .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>()
+            .AddComponentInteractions<StringMenuInteraction, StringMenuInteractionContext>();
         using var host = builder.Build();
 
         host.MapRegistrationModules();
         host.MapReminderModules();
+        host.MapDailyReportModules();
     }
 
     [Fact]
@@ -138,6 +141,7 @@ public sealed class StartupTests : IDisposable
         builder.AddRegistrationDependencies();
         builder.AddTornClient();
         builder.AddReminderService();
+        builder.AddDailyReportService();
         builder.Services.AddSingleton<IMessageSenderService, SilentSender>(); // stands in for Discord
 
         // Applies to every HTTP client, so no request can reach the network.
@@ -151,6 +155,9 @@ public sealed class StartupTests : IDisposable
     {
         public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
             IReadOnlyList<MessageLink>? links = null, MessageAction? action = null) => Task.FromResult(true);
+
+        public Task<bool> TrySendDirectComponentsAsync(ulong userId,
+            IReadOnlyList<IMessageComponentProperties> components) => Task.FromResult(true);
 
         public Task SendMessageInChannelAsync(ulong channelId, string message) => Task.CompletedTask;
     }

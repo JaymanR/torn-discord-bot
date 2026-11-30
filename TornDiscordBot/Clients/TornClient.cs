@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.DailyReports;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Clients;
@@ -10,6 +11,9 @@ namespace TornDiscordBot.Clients;
 /// <summary>An <see cref="ITornClient"/> for Torn API v2.</summary>
 public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : ITornClient
 {
+    /// <summary>The most stats Torn answers for in one request about the past.</summary>
+    private const int HistoryStatsPerRequest = 10;
+
     /// <inheritdoc />
     public async Task<TornKeyStatus> ValidateKeyAsync(string apiKey) =>
         (await GetCooldownsAsync(apiKey)).TornKeyStatus;
@@ -42,6 +46,43 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
         return employee is { IsListed: true, Addiction: null }
             ? new CompanyAddictionResult(TornKeyStatus.AccessLevelTooLow)
             : new CompanyAddictionResult(keyStatus, Points: employee.Addiction ?? 0);
+    }
+
+    /// <inheritdoc />
+    public async Task<PersonalStatsResult> GetPersonalStatsAsync(string apiKey)
+    {
+        var (keyStatus, stats) = await GetDataAsync(
+            apiKey, "user/personalstats?cat=all", "personalstats", ReadPersonalStats);
+        return new PersonalStatsResult(keyStatus, stats);
+    }
+
+    /// <inheritdoc />
+    public async Task<PersonalStatsHistoryResult> GetPersonalStatsAtDateAsync(
+        string apiKey, DateTimeOffset date, IReadOnlyCollection<string> stats)
+    {
+        var values = new Dictionary<string, long>();
+        var lastUpdated = 0L;
+
+        foreach (var batch in stats.Chunk(HistoryStatsPerRequest))
+        {
+            var paths = batch.ToDictionary(path => PersonalStats.HistoryNames[path]);
+            var (keyStatus, read) = await GetDataAsync(apiKey,
+                $"user/personalstats?stat={string.Join(",", paths.Keys)}&timestamp={date.ToUnixTimeSeconds()}",
+                "personalstats", ReadHistory);
+            if (read is null) return new PersonalStatsHistoryResult(keyStatus);
+
+            foreach (var stat in read)
+            {
+                if (!paths.TryGetValue(stat.Name, out var path)) continue;
+
+                values[path] = stat.Value;
+                lastUpdated = Math.Max(lastUpdated, stat.Timestamp);
+            }
+        }
+
+        return new PersonalStatsHistoryResult(TornKeyStatus.Valid, values.Count > 0
+            ? new StatsSnapshot(DateTimeOffset.FromUnixTimeSeconds(lastUpdated), values)
+            : null);
     }
 
     /// <summary>Requests one kind of data about the key's owner.</summary>
@@ -160,9 +201,59 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
                 NerveFullIn: TimeSpan.FromSeconds(nerveFullTime.GetInt32()))
             : null;
 
+    /// <summary>
+    /// Reads whichever of the <see cref="PersonalStats"/>s are present, or returns <see langword="null"/> if none are.
+    /// </summary>
+    private static Dictionary<string, long>? ReadPersonalStats(JsonElement personalStats)
+    {
+        var stats = new Dictionary<string, long>();
+
+        foreach (var path in PersonalStats.All)
+        {
+            if (ReadNumber(personalStats, path) is { } value)
+                stats[path] = value;
+        }
+
+        return stats.Count > 0 ? stats : null;
+    }
+
+    /// <summary>
+    /// Reads the earlier values of stats, or returns <see langword="null"/> if the response isn't a list of them. Torn
+    /// leaves out a stat it has no value for, so the list can be empty.
+    /// </summary>
+    private static List<HistoricStat>? ReadHistory(JsonElement personalStats) =>
+        personalStats.ValueKind == JsonValueKind.Array
+            ? [.. personalStats.EnumerateArray().Select(ReadHistoricStat).OfType<HistoricStat>()]
+            : null;
+
+    /// <summary>Reads one earlier value, or returns <see langword="null"/> if any of it is missing.</summary>
+    private static HistoricStat? ReadHistoricStat(JsonElement stat) =>
+        stat.ValueKind == JsonValueKind.Object &&
+        stat.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
+        ReadNumber(stat, "value") is { } value &&
+        ReadNumber(stat, "timestamp") is { } timestamp
+            ? new HistoricStat(name.GetString()!, value, timestamp)
+            : null;
+
+    /// <summary>Reads the whole number at a dotted path, if there is one.</summary>
+    /// <returns>The number, or <see langword="null"/> if there isn't one.</returns>
+    private static long? ReadNumber(JsonElement element, string path)
+    {
+        foreach (var name in path.Split('.'))
+        {
+            if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out element))
+                return null;
+        }
+
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt64(out var number) ? number : null;
+    }
+
     /// <summary>The player a key belongs to, and the company they work for if they have one.</summary>
     private sealed record KeyOwner(long UserId, long? CompanyId);
 
     /// <summary>What a company's list of employees says about one player.</summary>
     private sealed record Employee(bool IsListed, int? Addiction = null);
+
+    /// <summary>What one stat was, and when Torn last updated it, in seconds since 1970.</summary>
+    private sealed record HistoricStat(string Name, long Value, long Timestamp);
 }

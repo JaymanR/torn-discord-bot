@@ -18,6 +18,7 @@
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
         <a href="settings.html">Settings</a>
+        <a href="stats.html">Stats</a>
         <a href="keys.html" aria-current="page">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -28,7 +29,7 @@
   <main id="main">
     <div class="wrap read">
       <div class="page-head">
-        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 4 of 4</p>
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 5 of 5</p>
         <h1>Keep your key healthy</h1>
         <p class="lead">What to do if Torn stops accepting your key, and how to check, replace or delete it.</p>
         <div class="toc">
@@ -45,7 +46,7 @@
       <ol class="steps">
         <li id="warning">
           <h2>The "Torn rejected your API key" message</h2>
-          <p>If you pause or delete your key on Torn, the bot can't read your timers any more. Rather than failing silently, it sends you <strong>one</strong> direct message:</p>
+          <p>If you pause or delete your key on Torn, the bot can't read your timers or stats any more. Rather than failing silently, it sends you <strong>one</strong> direct message:</p>
 
           <figure class="shot">
             <div class="dc" role="img" aria-label="Direct message: 'Torn rejected your API key, so your reminders have stopped. If you paused it, unpause it and run /verify-key. If you deleted it, create a new one and run /register.' with buttons Check my key, Create a new key and API settings.">
@@ -66,12 +67,13 @@
             <li><strong>You deleted the key:</strong> press <strong>Create a new key</strong>, then run <a href="setup.html#register"><code>/register</code></a> with it.</li>
           </ul>
           <p>You won't get this message again until your key has worked again or you've registered a new one, so there's no spam while you sort it out. If it falls due during your <a href="settings.html#quiet-hours">quiet hours</a>, it waits until they end.</p>
+          <p>It's the same message if you only use the <a href="stats.html">daily report</a>, which stops too until your key works again.</p>
           <p>The reply to <code>/reminders</code> also tells you, in a <a href="reminders.html#warnings">warning box</a>, each time you submit the form with a reminder ticked.</p>
         </li>
 
         <li id="verify">
           <h2>Check your key with <code>/verify-key</code></h2>
-          <p>Run <code>/verify-key</code>, or press <strong>Check my key</strong> on the warning. The bot asks Torn about your saved key and replies privately. If the key works, your reminders are checked straight away instead of waiting for the next automatic check.</p>
+          <p>Run <code>/verify-key</code>, or press <strong>Check my key</strong> on the warning. The bot asks Torn about your saved key and replies privately. If the key works, your reminders are checked straight away instead of waiting for the next automatic check, and a daily report that was held up by the key carries on.</p>
 
           <div class="shots">
             <figure class="shot">
@@ -116,6 +118,8 @@
                 <tr><td>Your key works.</td><td>Nothing. You see this when no warning was outstanding, or you have no reminders on yet.</td></tr>
                 <tr><td>Your key works, with the warning "Your API key can't read your energy or nerve bars"</td><td>Only shown if you have energy or nerve reminders on. Create a Limited Access key and run <code>/register</code> again.</td></tr>
                 <tr><td>Your key works, with the warning "Your API key can't read your company addiction"</td><td>Only shown if the company addiction alert is on. <a href="setup.html#create-key">Create a key for the bot</a>, or use a Limited Access key, and run <code>/register</code> again.</td></tr>
+                <tr><td>Your key works, with the warning "Your API key can't read all your stats"</td><td>Only shown if the daily report is on. <a href="setup.html#create-key">Create a key for the bot</a>, or use a Limited Access key, and run <code>/register</code> again.</td></tr>
+                <tr><td>Your key works, with the warning "Your API key can't read everything it needs"</td><td>Two or more of the three things above are missing, and the warning lists them. <a href="setup.html#create-key">Create a key for the bot</a>, or use a Limited Access key, and run <code>/register</code> again.</td></tr>
                 <tr><td>Warning: "Torn still rejects your key"</td><td>Unpause the key, or create a new one and run <code>/register</code>.</td></tr>
                 <tr><td>Warning: "Your key doesn't have enough access"</td><td>Create a key for the bot, or use a Limited Access key, then run <code>/register</code>.</td></tr>
                 <tr><td>I couldn't reach Torn to check your key. Please try again in a moment.</td><td>This is Torn being unavailable, not a problem with your key.</td></tr>
@@ -127,12 +131,12 @@
 
         <li id="replace">
           <h2>Replace your key</h2>
-          <p>To swap in a new key, just run <code>/register</code> again and paste the new one. It replaces the old key, and your reminder choices and settings stay as they were.</p>
+          <p>To swap in a new key, just run <code>/register</code> again and paste the new one. It replaces the old key, and your reminder choices, settings and daily report stay as they were.</p>
         </li>
 
         <li id="forget">
           <h2>Delete everything with <code>/forget</code></h2>
-          <p>Run <code>/forget</code> to delete your stored API key and your reminder settings from the bot's database. It happens immediately, and you'll get a private confirmation:</p>
+          <p>Run <code>/forget</code> to delete your stored API key, your settings and your saved stats from the bot's database. It happens immediately, and you'll get a private confirmation. Messages the bot has already sent stay on Discord.</p>
 
           <figure class="shot">
             <div class="dc" role="img" aria-label="Private reply: 'Your API key has been deleted. You can also revoke it in your Torn API settings.'">
@@ -156,7 +160,7 @@
       </ol>
 
       <div class="next">
-        <a href="settings.html">&larr; Change your settings</a>
+        <a href="stats.html">&larr; Daily report and stats</a>
         <a href="how-it-works.html"><strong>Next: how it works &rarr;</strong></a>
       </div>
     </div>

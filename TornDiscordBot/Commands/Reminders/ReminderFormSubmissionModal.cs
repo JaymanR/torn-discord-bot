@@ -45,20 +45,20 @@ public class ReminderFormSubmissionModal(
             var confirmation = ReminderMessageBuilder.CreateConfirmation(turnedOn);
 
             if (!await messages.TrySendDirectMessageAsync(Context.User.Id, confirmation.Text))
-                warnings.Add(ReminderFormBuilder.BlockedMessagesWarning);
+                warnings.Add(WarningBuilder.ReminderMessagesBlocked);
         }
 
         if (await keyVerification.IsKeyRejectedAsync(Context.User.Id, after))
         {
-            warnings.Add(ReminderFormBuilder.RejectedKeyWarning);
+            warnings.Add(WarningBuilder.RemindersKeyRejected);
         }
         else
         {
             if (await keyVerification.IsMissingBarsAccessAsync(Context.User.Id, after))
-                warnings.Add(ReminderFormBuilder.MissingBarsAccessWarning);
+                warnings.Add(WarningBuilder.MissingBarsAccess);
 
             if (await keyVerification.IsMissingCompanyAccessAsync(Context.User.Id, after))
-                warnings.Add(ReminderFormBuilder.MissingCompanyAccessWarning);
+                warnings.Add(WarningBuilder.MissingCompanyAccess);
         }
 
         await ReplyAsync(new Reply(ReminderFormBuilder.DescribeChanges(before, after), warnings));

@@ -34,13 +34,43 @@ public sealed class KeyVerificationReplyBuilderTests
     }
 
     [Fact]
+    public void Create_WarnsWhenTheKeyCannotReadTheDailyReportStats()
+    {
+        var verification = new KeyVerificationResult(TornKeyStatus.Valid, IsMissingStatsAccess: true);
+
+        var reply = KeyVerificationReplyBuilder.Create(verification);
+
+        Assert.Equal(WarningBuilder.MissingStatsAccess, Assert.Single(reply.Warnings));
+    }
+
+    [Fact]
     public void Create_AddsTheBarsWarning_WhenAWorkingKeyCannotReadThem()
     {
         var verification = new KeyVerificationResult(TornKeyStatus.Valid, IsMissingBarsAccess: true);
 
         var reply = KeyVerificationReplyBuilder.Create(verification);
 
-        Assert.Equal(ReminderFormBuilder.MissingBarsAccessWarning, Assert.Single(reply.Warnings));
+        Assert.Equal(WarningBuilder.MissingBarsAccess, Assert.Single(reply.Warnings));
+    }
+
+    [Theory]
+    [InlineData(true, true, false, "- Energy and nerve bars\n- Company addiction")]
+    [InlineData(false, true, true, "- Company addiction\n- Daily report stats")]
+    [InlineData(true, true, true, "- Energy and nerve bars\n- Company addiction\n- Daily report stats")]
+    public void Create_GivesOneWarning_WhenAWorkingKeyCannotReadSeveralThings(
+        bool bars, bool addiction, bool stats, string expectedList)
+    {
+        var verification = new KeyVerificationResult(TornKeyStatus.Valid,
+            IsMissingBarsAccess: bars, IsMissingCompanyAccess: addiction, IsMissingStatsAccess: stats);
+
+        var reply = KeyVerificationReplyBuilder.Create(verification);
+
+        var warning = Assert.Single(reply.Warnings);
+        Assert.Equal("Your API key can't read everything it needs", warning.Title);
+        Assert.Equal(
+            $"{expectedList}\n\nCreate a key for this bot, or use a Limited Access key, then run `/register` again.",
+            warning.Text);
+        Assert.Equal(TornUrls.CreateKey, Assert.Single(warning.Links).Url);
     }
 
     [Fact]

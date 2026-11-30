@@ -112,6 +112,116 @@ public class TornClientTests
         Assert.Null(result.Bars);
     }
 
+    [Fact]
+    public async Task GetPersonalStatsAsync_ReadsOnlyTheStatsTheReportUses()
+    {
+        var handler = new FakeHandler("""
+            {"personalstats":{"networth":{"total":5000000000,"loans":-250,"unknown":1},
+                              "drugs":{"xanax":12},"crimes":{"offenses":{"total":40},"version":"new crimes"},
+                              "finishing_hits":{"pistols":3}}}
+            """);
+
+        var result = await CreateClient(handler).GetPersonalStatsAsync(Key);
+
+        Assert.Equal("https://api.torn.com/v2/user/personalstats?cat=all", handler.Request?.RequestUri?.ToString());
+        Assert.Equal(Key, handler.Request?.Headers.Authorization?.Parameter);
+        Assert.Equal(TornKeyStatus.Valid, result.TornKeyStatus);
+        Assert.Equal(
+            new Dictionary<string, long>
+            {
+                [PersonalStats.Networth] = 5_000_000_000,
+                ["networth.loans"] = -250,
+                [PersonalStats.Xanax] = 12,
+                [PersonalStats.Offenses] = 40
+            },
+            result.Stats);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":10,"error":"Federal jail"}}""", TornKeyStatus.Valid)]
+    [InlineData("""{"personalstats":{}}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"personalstats":[]}""", TornKeyStatus.Unavailable)]
+    [InlineData("""{"personalstats":{"drugs":{"xanax":"many"}}}""", TornKeyStatus.Unavailable)]
+    public async Task GetPersonalStatsAsync_ReturnsNoStats_WhenTornDoesNotSendThem(string body, TornKeyStatus expected)
+    {
+        var result = await CreateClient(new FakeHandler(body)).GetPersonalStatsAsync(Key);
+
+        Assert.Equal(expected, result.TornKeyStatus);
+        Assert.Null(result.Stats);
+    }
+
+    private static readonly DateTimeOffset PastDate = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task GetPersonalStatsAtAsync_AsksForTenStatsAtATimeByTornsNames()
+    {
+        var handler = new FakeHandler(
+            """
+            {"personalstats":[{"name":"networth","value":5000000000,"timestamp":1735603200},
+                              {"name":"xantaken","value":12,"timestamp":1735689600},
+                              {"name":"unasked","value":1,"timestamp":1999999999}]}
+            """,
+            """{"personalstats":[{"name":"overdosed","value":2,"timestamp":1735516800}]}""");
+        string[] stats =
+        [
+            PersonalStats.Networth, PersonalStats.Xanax, PersonalStats.BattleStats, PersonalStats.Offenses,
+            PersonalStats.AttacksWon, PersonalStats.AttacksLost, PersonalStats.AttackAssists,
+            PersonalStats.DefendsWon, PersonalStats.DefendsLost, PersonalStats.EnergyRefills,
+            PersonalStats.NerveRefills, PersonalStats.Overdoses
+        ];
+
+        var result = await CreateClient(handler).GetPersonalStatsAtDateAsync(Key, PastDate, stats);
+
+        const string address = "https://api.torn.com/v2/user/personalstats?stat=";
+        Assert.Equal(
+            [
+                address + "networth,xantaken,totalstats,criminaloffenses,attackswon,attackslost,attacksassisted," +
+                "defendswon,defendslost,refills&timestamp=1735689600",
+                address + "nerverefills,overdosed&timestamp=1735689600"
+            ],
+            handler.Requests.Select(request => request.RequestUri?.ToString()));
+        Assert.All(handler.Requests, request => Assert.Equal(Key, request.Headers.Authorization?.Parameter));
+        Assert.Equal(TornKeyStatus.Valid, result.TornKeyStatus);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1735689600), result.Snapshot?.TakenAt);
+        Assert.Equal(
+            new Dictionary<string, long>
+            {
+                [PersonalStats.Networth] = 5_000_000_000,
+                [PersonalStats.Xanax] = 12,
+                [PersonalStats.Overdoses] = 2
+            },
+            result.Snapshot?.Stats);
+    }
+
+    [Theory]
+    [InlineData("""{"personalstats":[]}""")]
+    [InlineData("""{"personalstats":[{"name":"xantaken"},{"value":1,"timestamp":1},7]}""")]
+    public async Task GetPersonalStatsAtAsync_ReturnsNoStats_WhenTornHasNoneFromThen(string body)
+    {
+        var result = await CreateClient(new FakeHandler(body))
+            .GetPersonalStatsAtDateAsync(Key, PastDate, [PersonalStats.Xanax]);
+
+        Assert.Equal(new PersonalStatsHistoryResult(TornKeyStatus.Valid), result);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"personalstats":{"drugs":{"xanax":1}}}""", TornKeyStatus.Unavailable)]
+    public async Task GetPersonalStatsAtAsync_StopsWithoutStats_WhenARequestFails(
+        string body, TornKeyStatus expected)
+    {
+        var handler = new FakeHandler(body);
+
+        var result = await CreateClient(handler).GetPersonalStatsAtDateAsync(
+            Key, PastDate, [.. PersonalStats.HistoryNames.Keys]);
+
+        Assert.Equal(new PersonalStatsHistoryResult(expected), result);
+        Assert.Single(handler.Requests);
+    }
+
     private const string InCompanyJson = """{"info":{"user":{"id":7,"faction_id":null,"company_id":99}}}""";
 
     [Fact]

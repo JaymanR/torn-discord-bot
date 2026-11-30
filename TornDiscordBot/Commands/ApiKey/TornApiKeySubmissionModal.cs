@@ -4,6 +4,7 @@ using NetCord;
 using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
@@ -14,13 +15,14 @@ namespace TornDiscordBot.Commands.ApiKey;
 public partial class TornApiKeySubmissionModal(
     IRegisteredUserRepository userRepository,
     IReminderRepository reminderRepository,
+    IDailyReportRepository dailyReportRepository,
     ITornClient tornClient,
     ILogger<TornApiKeySubmissionModal> logger)
     : ComponentInteractionModule<ModalInteractionContext>
 {
     /// <summary>
     /// Validates the submitted key with Torn and replies privately with the result. A valid key is stored, and the
-    /// user's reminders are made due so they resume with it straight away.
+    /// user's reminders and daily report are made due so they resume with it straight away.
     /// </summary>
     [ComponentInteraction(KeyCommands.RegisterModalId)]
     public async Task SubmitAsync()
@@ -46,6 +48,7 @@ public partial class TornApiKeySubmissionModal(
                 case TornKeyStatus.Valid:
                     await userRepository.SaveTornApiKeyAsync(Context.User.Id, apiKey);
                     await reminderRepository.MakeDueAsync(Context.User.Id);
+                    await dailyReportRepository.MakeDueAsync(Context.User.Id);
                     logger.LogInformation("Stored a Torn API key for Discord user {UserId}", Context.User.Id);
                     reply = "Key saved. Use `/reminders` to choose your reminders. " +
                             "Use `/forget` at any time to delete your key from the database.";

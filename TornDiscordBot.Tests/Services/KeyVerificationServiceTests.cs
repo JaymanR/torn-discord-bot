@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NetCord.Rest;
 using TornDiscordBot.Data;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
@@ -26,6 +27,7 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
     private ServiceProvider _services = null!;
     private RegisteredUserRepository _users = null!;
     private ReminderRepository _reminders = null!;
+    private DailyReportRepository _dailyReports = null!;
     private KeyVerificationService _keyVerificationService = null!;
 
     public async Task InitializeAsync()
@@ -40,9 +42,11 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
 
         _users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
         _reminders = new ReminderRepository(factory);
+        _dailyReports = new DailyReportRepository(factory);
         var keyWarnings = new KeyWarningService(
             _users, new QuietHoursRepository(factory), new UnusedSender(), TimeProvider.System);
-        _keyVerificationService = new KeyVerificationService(_users, _reminders, _torn, keyWarnings);
+        _keyVerificationService = new KeyVerificationService(
+            _users, _reminders, _dailyReports, _torn, keyWarnings);
     }
 
     public async Task DisposeAsync()
@@ -198,6 +202,48 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
         Assert.Equal(0, _torn.Requests);
     }
 
+    [Fact]
+    public async Task VerifyAsync_MakesTheDailyReportDue()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        await _dailyReports.AddAsync(new DailyReport { DiscordUserId = UserId, NextCheckAt = Later.AddMinutes(30) });
+
+        await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.Equal([UserId], await _dailyReports.GetDueUserIdsAsync(Later));
+    }
+
+    [Theory]
+    [InlineData(TornKeyStatus.AccessLevelTooLow, false, true)]
+    [InlineData(TornKeyStatus.Valid, false, true)] // only the public stats
+    [InlineData(TornKeyStatus.Valid, true, false)]
+    [InlineData(TornKeyStatus.Unavailable, false, false)]
+    public async Task VerifyAsync_ReportsMissingStatsAccess_WhenTheDailyReportIsOn(
+        TornKeyStatus status, bool hasBattleStats, bool expected)
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        await _dailyReports.AddAsync(new DailyReport { DiscordUserId = UserId });
+        var stats = new Dictionary<string, long> { [PersonalStats.Networth] = 100 };
+        if (hasBattleStats) stats[PersonalStats.BattleStats] = 10;
+        _torn.PersonalStats = new PersonalStatsResult(status, status == TornKeyStatus.Valid ? stats : null);
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.Equal(expected, verification.IsMissingStatsAccess);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_DoesNotAskForStats_WhenTheDailyReportIsOff()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        _torn.PersonalStats = new PersonalStatsResult(TornKeyStatus.AccessLevelTooLow);
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.False(verification.IsMissingStatsAccess);
+        Assert.Equal(1, _torn.Requests); // only the check that the key works
+    }
+
     /// <summary>
     /// Registers a user as they are after their key was rejected: warned, with a reminder that isn't due yet.
     /// </summary>
@@ -218,7 +264,18 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
         public TornKeyStatus TornKeyStatus { get; set; } = TornKeyStatus.Valid;
         public TornKeyStatus BarsStatus { get; set; } = TornKeyStatus.Valid;
         public TornKeyStatus AddictionStatus { get; set; } = TornKeyStatus.Valid;
+        public PersonalStatsResult PersonalStats { get; set; } = new(TornKeyStatus.Unavailable);
         public int Requests { get; private set; }
+
+        public Task<PersonalStatsResult> GetPersonalStatsAsync(string apiKey)
+        {
+            Requests++;
+            return Task.FromResult(PersonalStats);
+        }
+
+        public Task<PersonalStatsHistoryResult> GetPersonalStatsAtDateAsync(
+            string apiKey, DateTimeOffset date, IReadOnlyCollection<string> stats) =>
+            throw new NotSupportedException();
 
         public Task<CompanyAddictionResult> GetCompanyAddictionAsync(string apiKey)
         {
@@ -247,6 +304,10 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
     {
         public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
             IReadOnlyList<MessageLink>? links = null, MessageAction? action = null) =>
+            throw new NotSupportedException("Verification replies to the user instead.");
+
+        public Task<bool> TrySendDirectComponentsAsync(ulong userId,
+            IReadOnlyList<IMessageComponentProperties> components) =>
             throw new NotSupportedException("Verification replies to the user instead.");
 
         public Task SendMessageInChannelAsync(ulong channelId, string message) =>
