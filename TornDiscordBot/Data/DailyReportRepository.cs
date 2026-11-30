@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces.DailyReports;
-using TornDiscordBot.Models.DailyReports;
 
 namespace TornDiscordBot.Data;
 
@@ -38,15 +37,12 @@ public sealed class DailyReportRepository(IDbContextFactory<BotDbContext> dbFact
     }
 
     /// <inheritdoc />
-    public async Task<DailyReportSettings> GetSettingsAsync(ulong discordUserId)
+    public async Task<bool> IsDetailedAsync(ulong discordUserId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
 
-        var isOn = await db.DailyReports.AnyAsync(r => r.DiscordUserId == discordUserId);
-        var isDetailed = await db.RegisteredUsers
+        return await db.RegisteredUsers
             .AnyAsync(u => u.DiscordUserId == discordUserId && u.IsDailyReportDetailed);
-
-        return new DailyReportSettings(isOn, isDetailed);
     }
 
     /// <inheritdoc />

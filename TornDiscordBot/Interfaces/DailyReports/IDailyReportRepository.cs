@@ -1,5 +1,4 @@
 using TornDiscordBot.Entities;
-using TornDiscordBot.Models.DailyReports;
 
 namespace TornDiscordBot.Interfaces.DailyReports;
 
@@ -19,10 +18,12 @@ public interface IDailyReportRepository
     /// <param name="discordUserId">The Discord user receiving it.</param>
     Task<bool> IsOnAsync(ulong discordUserId);
 
-    /// <summary>Gets what a user has chosen about their daily report.</summary>
+    /// <summary>Checks whether a user last chose to see every stat that changed in their report.</summary>
     /// <param name="discordUserId">The Discord user receiving it.</param>
-    /// <returns>Their choices. The report is off and a summary until they choose otherwise.</returns>
-    Task<DailyReportSettings> GetSettingsAsync(ulong discordUserId);
+    /// <returns>
+    /// <see langword="false"/> if they chose the summary, haven't made a choice or aren't registered.
+    /// </returns>
+    Task<bool> IsDetailedAsync(ulong discordUserId);
 
     /// <summary>
     /// Stores whether a user's report is detailed, which is kept while the report is off. Does nothing if they aren't

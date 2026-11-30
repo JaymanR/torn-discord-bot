@@ -10,6 +10,18 @@ namespace TornDiscordBot.Builders;
 /// <summary>Builds the daily report: what changed between two snapshots, in words.</summary>
 public static class DailyReportBuilder
 {
+    /// <summary>
+    /// The start of the ID Discord sends back when the button that shows every stat that changed is pressed. The rest
+    /// names the user and which of their reports it is.
+    /// </summary>
+    public const string ShowDetailsButtonId = "report-show-details";
+
+    /// <summary>
+    /// The start of the ID Discord sends back when the button that goes back to the summary is pressed. The rest names
+    /// the user and which of their reports it is.
+    /// </summary>
+    public const string ShowSummaryButtonId = "report-show-summary";
+
     /// <summary>How many of the networth parts that changed most are named.</summary>
     private const int NetworthPartsShown = 3;
 
@@ -18,9 +30,10 @@ public static class DailyReportBuilder
 
     /// <summary>
     /// Creates the report of what changed between two snapshots, either a short summary in one table or every stat
-    /// that changed, in tables under headings. Anything that didn't change is left out, apart from networth and any
-    /// company addiction.
+    /// that changed, in tables under headings, with a button that switches to the other. Anything that didn't change
+    /// is left out, apart from networth and any company addiction.
     /// </summary>
+    /// <param name="userId">The user the report is about, and so can use the button.</param>
     /// <param name="previous">The stats the report counts from.</param>
     /// <param name="latest">The stats the report counts to.</param>
     /// <param name="isDetailed">Whether to include every stat that changed instead of a summary.</param>
@@ -28,7 +41,7 @@ public static class DailyReportBuilder
     /// Whether to include battle stats and the other <see cref="PersonalStats.Private"/> stats.
     /// </param>
     public static IReadOnlyList<IMessageComponentProperties> Create(
-        StatsSnapshot previous, StatsSnapshot latest, bool isDetailed, bool includePrivate = true)
+        ulong userId, StatsSnapshot previous, StatsSnapshot latest, bool isDetailed, bool includePrivate = true)
     {
         var changes = includePrivate
             ? new Changes(previous, latest)
@@ -63,8 +76,18 @@ public static class DailyReportBuilder
             contents.Add(new TextDisplayProperties(
                 "-# Your API key can't read your private stats. Run `/verify-key` to see what to do."));
 
+        var report = $"{userId}:{GetReportId(latest)}";
+        contents.Add(ReplyBuilder.CreateViewSwitch(
+            isDetailed, $"{ShowDetailsButtonId}:{report}", $"{ShowSummaryButtonId}:{report}"));
+
         return [new ComponentContainerProperties(contents)];
     }
+
+    /// <summary>
+    /// Gets the number that tells one of a user's reports from another: when the stats it counts to were read.
+    /// </summary>
+    /// <param name="latest">The stats the report counts to.</param>
+    public static long GetReportId(StatsSnapshot latest) => latest.TakenAt.ToUnixTimeMilliseconds();
 
     /// <summary>
     /// Gets the summary's rows, for what's most worth knowing from day to day: networth, battle stats, crimes, fights,

@@ -12,6 +12,8 @@ public sealed class DailyReportBuilderTests
     private static readonly DateTimeOffset From = new(2026, 1, 1, 0, 5, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset To = From.AddDays(1);
 
+    private const ulong UserId = 42;
+
     [Fact]
     public void Report_StartsWithThePeriodItCovers()
     {
@@ -286,6 +288,30 @@ public sealed class DailyReportBuilderTests
         Assert.Equal("Nothing changed.", texts[^1]);
     }
 
+    [Theory]
+    [InlineData(false, "Show details", "report-show-details")]
+    [InlineData(true, "Show summary", "report-show-summary")]
+    public void Report_EndsWithAButtonThatSwitchesVersion_NamingWhoseReportItIs(
+        bool isDetailed, string label, string id)
+    {
+        var stats = new Dictionary<string, long>();
+
+        var button = GetButton(DailyReportBuilder.Create(
+            UserId, new StatsSnapshot(From, stats), new StatsSnapshot(To, stats), isDetailed));
+
+        Assert.Equal(label, button.Label);
+        Assert.Equal($"{id}:42:{To.ToUnixTimeMilliseconds()}", button.CustomId);
+    }
+
+    /// <summary>Gets the button at the end of a report.</summary>
+    internal static ButtonProperties GetButton(IEnumerable<IMessageComponentProperties> report)
+    {
+        var container = Assert.IsType<ComponentContainerProperties>(Assert.Single(report));
+        var row = Assert.IsType<ActionRowProperties>(container.Components.Last());
+
+        return Assert.IsType<ButtonProperties>(Assert.Single(row.Components));
+    }
+
     /// <summary>Creates a report between two sets of stats and gets its pieces of text, in order.</summary>
     private static List<string> Write(Dictionary<string, long> previous, Dictionary<string, long> latest)
     {
@@ -296,7 +322,7 @@ public sealed class DailyReportBuilderTests
     private static List<string> Write(
         Dictionary<string, long> previous, Dictionary<string, long> latest, bool isDetailed) =>
         GetTexts(DailyReportBuilder.Create(
-            new StatsSnapshot(From, previous), new StatsSnapshot(To, latest), isDetailed));
+            UserId, new StatsSnapshot(From, previous), new StatsSnapshot(To, latest), isDetailed));
 
     /// <summary>A section under its heading, written the way <see cref="GetTexts"/> gets it.</summary>
     internal static string Section(string heading, params string[] tables) =>

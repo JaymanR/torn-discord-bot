@@ -55,10 +55,10 @@ public class AddictionThresholdFormSubmissionModal(
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
         var quiet = await quietHours.GetAsync(Context.User.Id);
 
-        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
 
         await RespondAsync(SettingsPanelBuilder.CreateUpdate(
-            snooze, quiet, after, dailyReport, time.GetUtcNow(), notice));
+            snooze, quiet, after, isDailyReportOn, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads what the user typed in the form.</summary>

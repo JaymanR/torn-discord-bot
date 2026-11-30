@@ -134,8 +134,8 @@ After unpausing a key, press **Check my key** or run `/verify-key` to resume you
 A direct message about what changed on your account since the day before. It's off until you turn it on in
 `/settings`.
 
-There are two versions. You get the summary unless you press **Change detail** in `/settings` and tick **Detailed
-report**.
+You get the summary first. Press **Show details** under a report for every stat that changed, and **Show summary**
+to go back. The next report comes in the version you picked last.
 
 The summary is one short table:
 
@@ -162,10 +162,12 @@ Anything that didn't change is left out, apart from networth and any company add
 - The bot reads your stats at 00:05 TCT and sends the report then, or when your quiet hours end. Each report says
   what period it covers.
 - Turning it on saves your stats straight away, so the first report covers the time from then until the next 00:05.
-- `/daily-report` shows the latest report again, in the version you've chosen. The reply stays in the channel.
+- `/daily-report` shows the latest report again, in the version you picked last. The reply stays in the channel.
   Battle stats, work stats, stock profit, company addiction and the networth breakdown are only included when you
   use it in a direct message with the bot.
 - To work out the changes, the bot saves your last two sets of these stats. Turning the report off deletes them.
+- That means the button works only on your newest report, and only you can press it. Pressing it on an older one
+  says that its stats are no longer saved.
 - Company addiction is left out if you're not in a company and have none to show, or Torn doesn't send it.
 - The key needs your personal stats with sensitive data, or Limited Access. A key made for the bot before the daily
   report existed doesn't have them, so create a new one and run `/register`.
@@ -181,7 +183,7 @@ same things as the [daily report](#daily-report).
 - The reply stays in the channel. Battle stats, work stats, stock profit, company addiction and the networth
   breakdown are only included when you use it in a direct message with the bot.
 - Your stats aren't saved, and it doesn't change what the next daily report counts from.
-- It works with the daily report off, and the report's **Detailed report** choice doesn't affect it.
+- It works with the daily report off. The view you pick here is separate from the daily report's.
 - Your key needs the same access as for the daily report.
 
 ## Your API key

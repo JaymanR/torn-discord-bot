@@ -137,6 +137,89 @@ public sealed class DailyReportReplyBuilderTests
         Assert.DoesNotContain("addiction", all);
     }
 
+    [Fact]
+    public void LatestReply_HasAButtonForTheUserWhoseReportItIs()
+    {
+        var report = ReportWithPrivateStats();
+
+        var reply = DailyReportReplyBuilder.CreateLatestReply(
+            isRegistered: true, report, isDetailed: true, isDirectMessage: false);
+
+        var button = DailyReportBuilderTests.GetButton(reply.Components!);
+        Assert.Equal($"report-show-summary:7:{To.ToUnixTimeMilliseconds()}", button.CustomId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SwitchedReport_ShowsTheChosenVersion(bool isDetailed)
+    {
+        var report = ReportWithPrivateStats();
+
+        var components = DailyReportReplyBuilder.CreateSwitchedReport(
+            report, To.ToUnixTimeMilliseconds(), isDetailed, isDirectMessage: true);
+
+        var all = string.Join("\n", DailyReportBuilderTests.GetTexts(components!));
+        Assert.Equal(isDetailed, all.Contains("**Money**"));
+        Assert.Contains("Battle stats", all);
+    }
+
+    [Fact]
+    public void SwitchedReport_LeavesPrivateStatsOutOfAServer()
+    {
+        var components = DailyReportReplyBuilder.CreateSwitchedReport(
+            ReportWithPrivateStats(), To.ToUnixTimeMilliseconds(), isDetailed: true, isDirectMessage: false);
+
+        var all = string.Join("\n", DailyReportBuilderTests.GetTexts(components!));
+        Assert.DoesNotContain("Battle stats", all);
+    }
+
+    [Fact]
+    public void SwitchedReport_IsNothing_WhenNewerStatsHaveBeenSaved()
+    {
+        var components = DailyReportReplyBuilder.CreateSwitchedReport(
+            ReportWithPrivateStats(), From.ToUnixTimeMilliseconds(), isDetailed: true, isDirectMessage: true);
+
+        Assert.Null(components);
+    }
+
+    [Fact]
+    public void SwitchedReport_IsNothing_WhenTheReportIsOff()
+    {
+        var components = DailyReportReplyBuilder.CreateSwitchedReport(
+            report: null, To.ToUnixTimeMilliseconds(), isDetailed: true, isDirectMessage: true);
+
+        Assert.Null(components);
+    }
+
+    [Fact]
+    public void CannotSwitchReply_SaysPrivatelyThatTheReportIsOff()
+    {
+        var reply = DailyReportReplyBuilder.CreateCannotSwitchReply(report: null);
+
+        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
+        Assert.Contains("/settings", reply.Content);
+    }
+
+    [Fact]
+    public void CannotSwitchReply_SaysPrivatelyThatTheStatsAreNoLongerSaved()
+    {
+        var reply = DailyReportReplyBuilder.CreateCannotSwitchReply(ReportWithPrivateStats());
+
+        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
+        Assert.Contains("no longer saved", reply.Content);
+        Assert.Contains("/daily-report", reply.Content);
+    }
+
+    [Fact]
+    public void NotOwnerReply_IsPrivate()
+    {
+        var reply = DailyReportReplyBuilder.CreateNotOwnerReply();
+
+        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
+        Assert.Contains("/daily-report", reply.Content);
+    }
+
     /// <summary>A report in which public and private stats have all gone up.</summary>
     private static DailyReport ReportWithPrivateStats()
     {
@@ -148,6 +231,7 @@ public sealed class DailyReportReplyBuilderTests
 
         return new DailyReport
         {
+            DiscordUserId = 7,
             PreviousSnapshot = new StatsSnapshot(From, stats.ToDictionary(stat => stat, _ => 0L)),
             LatestSnapshot = new StatsSnapshot(To, stats.ToDictionary(
                 stat => stat, stat => stat == PersonalStats.Offenses ? 1L : 1000L))

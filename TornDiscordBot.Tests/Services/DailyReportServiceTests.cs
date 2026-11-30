@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NetCord.Rest;
+using TornDiscordBot.Builders;
 using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
@@ -191,14 +192,27 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
     [Fact]
     public async Task TheChoiceOfDetail_IsKeptWhileTheReportIsOff()
     {
-        Assert.Equal(new DailyReportSettings(IsOn: false), await _reports.GetSettingsAsync(UserId));
+        Assert.False(await _reports.IsDetailedAsync(UserId));
         await _dailyReports.TurnOnAsync(UserId);
         await _reports.ToggleDetailedAsync(UserId, true);
 
         await _reports.DeleteAsync(UserId);
 
-        Assert.Equal(
-            new DailyReportSettings(IsOn: false, IsDetailed: true), await _reports.GetSettingsAsync(UserId));
+        Assert.True(await _reports.IsDetailedAsync(UserId));
+    }
+
+    [Fact]
+    public async Task TheButtonOfASentReport_CanSwitchItUsingTheSavedStats()
+    {
+        await _dailyReports.TurnOnAsync(UserId);
+        await RunUntilAsync(Midnight);
+
+        var parts = _sender.LastButtonId.Split(':');
+        var switched = DailyReportReplyBuilder.CreateSwitchedReport(
+            await _reports.GetAsync(UserId), long.Parse(parts[2]), isDetailed: true, isDirectMessage: true);
+
+        Assert.Equal(["report-show-details", $"{UserId}"], parts[..2]);
+        Assert.NotNull(switched);
     }
 
     [Fact]
@@ -404,6 +418,9 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
         /// <summary>The words of the report sent most recently.</summary>
         public string LastReport { get; private set; } = "";
 
+        /// <summary>The ID of the button under the report sent most recently.</summary>
+        public string LastButtonId { get; private set; } = "";
+
         public Task<bool> TrySendDirectMessageAsync(ulong userId, string message,
             IReadOnlyList<MessageLink>? links = null, MessageAction? action = null)
         {
@@ -424,9 +441,16 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
             Reports.Add(clock.Now);
             LastReport = string.Join("\n", components
                 .OfType<ComponentContainerProperties>()
-                .SelectMany(container => container.Components!)
+                .SelectMany(container => container.Components)
                 .OfType<TextDisplayProperties>()
                 .Select(text => text.Content));
+            LastButtonId = components
+                .OfType<ComponentContainerProperties>()
+                .SelectMany(container => container.Components)
+                .OfType<ActionRowProperties>()
+                .SelectMany(row => row.Components)
+                .OfType<ButtonProperties>()
+                .Single().CustomId;
             return Task.FromResult(true);
         }
 

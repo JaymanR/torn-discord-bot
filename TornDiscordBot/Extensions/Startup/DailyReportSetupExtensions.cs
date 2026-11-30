@@ -34,8 +34,8 @@ public static class DailyReportSetupExtensions
     extension(IHost host)
     {
         /// <summary>
-        /// Adds the daily report and stats commands, the stats reply's buttons, and the settings panel buttons and form
-        /// about the daily report.
+        /// Adds the daily report and stats commands, the buttons under their replies, and the settings panel buttons
+        /// that turn the daily report on and off.
         /// </summary>
         public void MapDailyReportModules()
         {
@@ -43,7 +43,7 @@ public static class DailyReportSetupExtensions
             host.AddApplicationCommandModule<StatsCommands>();
             host.AddComponentInteractionModule<ButtonInteractionContext, StatsDetailButtonHandler>();
             host.AddComponentInteractionModule<ButtonInteractionContext, DailyReportButtonHandler>();
-            host.AddComponentInteractionModule<ModalInteractionContext, DailyReportFormSubmissionModal>();
+            host.AddComponentInteractionModule<ButtonInteractionContext, DailyReportViewButtonHandler>();
         }
     }
 }

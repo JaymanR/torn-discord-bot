@@ -125,9 +125,9 @@ public sealed class DailyReportService(
         var quiet = await quietHours.GetAsync(report.DiscordUserId);
         if (quiet.EndsAt(now) is { } quietEndsAt) return quietEndsAt;
 
-        var settings = await reports.GetSettingsAsync(report.DiscordUserId);
+        var isDetailed = await reports.IsDetailedAsync(report.DiscordUserId);
         var message = DailyReportBuilder.Create(
-            report.PreviousSnapshot!, report.LatestSnapshot!, settings.IsDetailed);
+            report.DiscordUserId, report.PreviousSnapshot!, report.LatestSnapshot!, isDetailed);
 
         if (await messages.TrySendDirectComponentsAsync(report.DiscordUserId, message))
         {

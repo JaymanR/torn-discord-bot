@@ -21,7 +21,7 @@ public class RegisteredUser
     /// <summary>The company addiction at which the user wants to be told about it.</summary>
     public int AddictionThreshold { get; set; } = Models.Reminders.AddictionThreshold.Default;
 
-    /// <summary>Whether the user's daily report has every stat that changed instead of a summary.</summary>
+    /// <summary>Whether the user last chose to see every stat that changed in their daily report.</summary>
     public bool IsDailyReportDetailed { get; set; }
 
     /// <summary>Whether the user last chose to see every stat with <c>/stats</c> instead of the summary.</summary>

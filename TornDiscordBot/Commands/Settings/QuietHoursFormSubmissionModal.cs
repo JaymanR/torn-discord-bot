@@ -54,10 +54,10 @@ public class QuietHoursFormSubmissionModal(
 
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
 
-        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
 
         await RespondAsync(SettingsPanelBuilder.CreateUpdate(
-            snooze, after, threshold, dailyReport, time.GetUtcNow(), notice));
+            snooze, after, threshold, isDailyReportOn, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the ticked days from the submitted form.</summary>

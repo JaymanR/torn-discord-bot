@@ -1,7 +1,6 @@
 using NetCord;
 using NetCord.Rest;
 using TornDiscordBot.Builders;
-using TornDiscordBot.Models.DailyReports;
 using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Tests.Builders;
@@ -47,8 +46,7 @@ public sealed class SettingsPanelBuilderTests
     public void CreateReply_IsPrivate()
     {
         var reply = SettingsPanelBuilder.CreateReply(
-            SnoozeSettings.Default, QuietHours.Default, AddictionThreshold.Default,
-            new DailyReportSettings(IsOn: false), Now);
+            SnoozeSettings.Default, QuietHours.Default, AddictionThreshold.Default, isDailyReportOn: false, Now);
 
         Assert.Equal(MessageFlags.Ephemeral | MessageFlags.IsComponentsV2, reply.Flags);
     }
@@ -102,7 +100,7 @@ public sealed class SettingsPanelBuilderTests
             "**Mon to Thu**  23:00 – 07:00\n**Fri**  None\n**Sat, Sun**  01:00 – 09:00",
             contents.OfType<TextDisplayProperties>().Select(text => text.Content));
         var row = Assert.Single(contents.OfType<ActionRowProperties>());
-        var button = Assert.IsType<ButtonProperties>(Assert.Single(row.Components!));
+        var button = Assert.IsType<ButtonProperties>(Assert.Single(row.Components));
         Assert.Equal(SettingsPanelBuilder.ClearQuietHoursButtonId, button.CustomId);
     }
 
@@ -174,7 +172,7 @@ public sealed class SettingsPanelBuilderTests
 
     [Theory]
     [InlineData(false, SettingsPanelBuilder.TurnOnDailyReportButtonId, "Turn on", "**Daily report**\nOff.")]
-    [InlineData(true, SettingsPanelBuilder.TurnOffDailyReportButtonId, "Turn off", "**Daily report**\nOn, summary.")]
+    [InlineData(true, SettingsPanelBuilder.TurnOffDailyReportButtonId, "Turn off", "**Daily report**\nOn.")]
     public void Panel_SaysWhetherTheDailyReportIsOn_WithAButtonThatSwitchesIt(
         bool isOn, string buttonId, string label, string start)
     {
@@ -186,53 +184,28 @@ public sealed class SettingsPanelBuilderTests
     }
 
     [Fact]
-    public void Panel_OffersToChangeTheDetail_WhileTheDailyReportIsOn()
-    {
-        var contents = GetContents(isDailyReportOn: true, isDailyReportDetailed: true);
-
-        Assert.StartsWith(
-            "**Daily report**\nOn, detailed.",
-            GetText(GetSection(contents, SettingsPanelBuilder.TurnOffDailyReportButtonId)));
-        var row = Assert.Single(contents.OfType<ActionRowProperties>());
-        var button = Assert.IsType<ButtonProperties>(Assert.Single(row.Components!));
-        Assert.Equal(SettingsPanelBuilder.ChangeDailyReportDetailButtonId, button.CustomId);
-    }
-
-    [Theory]
-    [InlineData(false, false, "No changes.")]
-    [InlineData(false, true, "Saved. You'll get the detailed report.")]
-    [InlineData(true, false, "Saved. You'll get the summary.")]
-    public void DescribeDailyReportDetailChange_SaysWhatChanged(bool before, bool after, string expected)
-    {
-        Assert.Equal(expected, SettingsPanelBuilder.DescribeDailyReportDetailChange(before, after));
-    }
-
-    [Fact]
     public void Panel_ShowsWarningsInBoxesUnderIt()
     {
         var components = SettingsPanelBuilder.CreateComponents(
-            SnoozeSettings.Default, QuietHours.Default, AddictionThreshold.Default,
-            new DailyReportSettings(IsOn: true), Now,
+            SnoozeSettings.Default, QuietHours.Default, AddictionThreshold.Default, isDailyReportOn: true, Now,
             warnings: [WarningBuilder.MissingStatsAccess]);
 
         Assert.Equal(2, components.Count);
         var box = Assert.IsType<ComponentContainerProperties>(components[1]);
         Assert.Contains(
             WarningBuilder.MissingStatsAccess.Title,
-            box.Components!.OfType<TextDisplayProperties>().Single().Content);
+            box.Components.OfType<TextDisplayProperties>().Single().Content);
     }
 
     private static List<IComponentContainerComponentProperties> GetContents(
         SnoozeSettings? snooze = null, QuietHours? quietHours = null, string? notice = null,
-        int addictionThreshold = AddictionThreshold.Default, bool isDailyReportOn = false,
-        bool isDailyReportDetailed = false)
+        int addictionThreshold = AddictionThreshold.Default, bool isDailyReportOn = false)
     {
-        var dailyReport = new DailyReportSettings(isDailyReportOn, isDailyReportDetailed);
         var components = SettingsPanelBuilder.CreateComponents(
-            snooze ?? SnoozeSettings.Default, quietHours ?? QuietHours.Default, addictionThreshold, dailyReport,
+            snooze ?? SnoozeSettings.Default, quietHours ?? QuietHours.Default, addictionThreshold, isDailyReportOn,
             Now, notice);
 
-        return Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components!.ToList();
+        return [.. Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components];
     }
 
     /// <summary>Gets the section of the panel that has the given button.</summary>
@@ -242,5 +215,5 @@ public sealed class SettingsPanelBuilderTests
             section => Assert.IsType<ButtonProperties>(section.Accessory).CustomId == buttonId);
 
     private static string GetText(ComponentSectionProperties section) =>
-        Assert.IsType<TextDisplayProperties>(Assert.Single(section.Components!)).Content;
+        Assert.IsType<TextDisplayProperties>(Assert.Single(section.Components)).Content;
 }

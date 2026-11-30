@@ -62,24 +62,6 @@ public class DailyReportButtonHandler(
         await RespondAsync(InteractionCallback.ModifyMessage(message => ReplyBuilder.Fill(message, panel)));
     }
 
-    /// <summary>
-    /// Opens the form that chooses how much the report says. A user who is no longer registered is privately told to
-    /// register first.
-    /// </summary>
-    [ComponentInteraction(SettingsPanelBuilder.ChangeDailyReportDetailButtonId)]
-    public async Task OpenDetailFormAsync()
-    {
-        if (!await users.IsRegisteredAsync(Context.User.Id))
-        {
-            await RespondAsync(InteractionCallback.Message(SettingsPanelBuilder.CreateNotRegisteredReply()));
-            return;
-        }
-
-        var settings = await reports.GetSettingsAsync(Context.User.Id);
-
-        await RespondAsync(InteractionCallback.Modal(DailyReportFormBuilder.CreateForm(settings.IsDetailed)));
-    }
-
     /// <summary>Reads the user's settings and creates the contents of the panel that shows them.</summary>
     private async Task<IReadOnlyList<IMessageComponentProperties>> CreatePanelAsync(
         string notice, IReadOnlyList<Warning> warnings)
@@ -90,7 +72,7 @@ public class DailyReportButtonHandler(
             await users.GetSnoozeSettingsAsync(userId),
             await quietHours.GetAsync(userId),
             await users.GetAddictionThresholdAsync(userId),
-            await reports.GetSettingsAsync(userId),
+            await reports.IsOnAsync(userId),
             time.GetUtcNow(),
             notice,
             warnings);

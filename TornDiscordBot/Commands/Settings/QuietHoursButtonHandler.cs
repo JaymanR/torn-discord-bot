@@ -56,9 +56,9 @@ public class QuietHoursButtonHandler(
 
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
 
-        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
 
         await RespondAsync(SettingsPanelBuilder.CreateUpdate(
-            snooze, quiet, threshold, dailyReport, time.GetUtcNow(), "There are no quiet hours to clear."));
+            snooze, quiet, threshold, isDailyReportOn, time.GetUtcNow(), "There are no quiet hours to clear."));
     }
 }

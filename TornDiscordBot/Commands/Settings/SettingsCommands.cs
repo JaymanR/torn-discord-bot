@@ -31,8 +31,8 @@ public class SettingsCommands(
 
         var quiet = await quietHours.GetAsync(Context.User.Id);
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
-        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
-        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, threshold, dailyReport, time.GetUtcNow());
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
+        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, threshold, isDailyReportOn, time.GetUtcNow());
 
         await RespondAsync(InteractionCallback.Message(panel));
     }

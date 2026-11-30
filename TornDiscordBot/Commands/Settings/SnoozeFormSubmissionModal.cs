@@ -40,10 +40,10 @@ public class SnoozeFormSubmissionModal(
 
         var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
 
-        var dailyReport = await dailyReports.GetSettingsAsync(Context.User.Id);
+        var isDailyReportOn = await dailyReports.IsOnAsync(Context.User.Id);
 
         await RespondAsync(SettingsPanelBuilder.CreateUpdate(
-            after, quiet, threshold, dailyReport, time.GetUtcNow(), notice));
+            after, quiet, threshold, isDailyReportOn, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the number selected in one of the form's choices.</summary>
