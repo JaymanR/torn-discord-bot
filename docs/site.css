@@ -404,7 +404,13 @@ th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; colo
 .dc-radio::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b5bac1; flex: none; }
 .dc-radio.sel::before { border: 5px solid var(--dc-blurple); background: #fff; }
 .dc-modal .field.select { font-family: inherit; letter-spacing: 0; justify-content: space-between; }
-.dc-modal .field.select::after {
+.dc-select {
+  display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0.5rem 0.7rem;
+  background: var(--dc-bg3); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px;
+  color: var(--dc-white); font-size: 0.9rem;
+}
+.dc-modal .field.select::after,
+.dc-select::after {
   content: ""; width: 7px; height: 7px; margin: -4px 4px 0 0.5rem; flex: none;
   border: solid #b5bac1; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
