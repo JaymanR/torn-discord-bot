@@ -17,6 +17,7 @@
       <nav aria-label="Main">
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
+        <a href="settings.html">Settings</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html" aria-current="page">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -48,8 +49,9 @@
         <li>While there's time left on a cooldown, or until a bar is full, that reminder isn't due again until the time is expected to run out. That keeps the number of requests to Torn small.</li>
         <li>If something refills your energy or nerve early, the reminder still waits for the original time.</li>
         <li>Otherwise a reminder is checked every <strong>5 minutes</strong>. So a new cooldown, or newly spent energy or nerve, can take up to that long to be noticed.</li>
-        <li>Company addiction is checked every <strong>hour</strong>.</li>
+        <li>Company addiction is checked once a day, at <strong>18:20 TCT</strong>, and straight away when you turn the alert on or change the threshold. Torn records it between 18:00 and 18:15.</li>
       </ul>
+      <p>A reminder that falls due during your <a href="settings.html#quiet-hours">quiet hours</a> is sent when they end, if it still applies.</p>
 
       <h2 id="retries">When something goes wrong</h2>
       <p>The bot never gives up on you. It tries again later, and how long it waits depends on the problem:</p>
@@ -63,7 +65,7 @@
           </tbody>
         </table>
       </div>
-      <p>If Torn says your key is invalid or paused, you also get one direct message with buttons to fix it. See <a href="keys.html#warning">The "Torn rejected your API key" message</a>.</p>
+      <p>If Torn says your key is invalid or paused, you also get one direct message with buttons to fix it, and the reply to <code>/reminders</code> warns you too. See <a href="keys.html#warning">The "Torn rejected your API key" message</a>.</p>
 
       <h2 id="security">How your key is protected</h2>
       <div class="grid cols-2" style="margin:1rem 0">
@@ -79,7 +81,10 @@
       <ol>
         <li><strong>Are you registered?</strong> Run <code>/verify-key</code>. If it says to register first, run <a href="setup.html"><code>/register</code></a>.</li>
         <li><strong>Is the reminder on?</strong> Run <a href="reminders.html"><code>/reminders</code></a>. Reminders are off until you tick them.</li>
-        <li><strong>Is there something to wait for?</strong> The bot starts counting once it has seen a running cooldown or a bar below full. Turn a reminder on while your energy is already full and you get nothing until you spend some.</li>
+        <li><strong>Is there something to wait for?</strong> For a cooldown or bar, the bot starts counting once it has seen a running cooldown or a bar below full. Turn a reminder on while your energy is already full and you get nothing until you spend some.</li>
+        <li><strong>Waiting for the company addiction alert?</strong> You need to be in a company, with addiction at your <a href="settings.html#threshold">threshold</a> or above. After the first check, it's sent at 18:20 TCT.</li>
+        <li><strong>Is it your quiet hours?</strong> Reminders are held until they end. Check them with <a href="settings.html#quiet-hours"><code>/settings</code></a>.</li>
+        <li><strong>Have the repeats finished?</strong> After the last <a href="settings.html#snooze">repeat</a>, a cooldown or bar reminder stays quiet until the next time.</li>
         <li><strong>Are you stacking energy?</strong> Above 150 energy, energy messages pause by design.</li>
         <li><strong>Can the bot message you?</strong> Allow direct messages from server members in the server's privacy settings. The bot retries every hour. See <a href="setup.html#dms">Allow direct messages</a>.</li>
         <li><strong>Is your key still good?</strong> If you paused it on Torn, unpause it and run <code>/verify-key</code>.</li>

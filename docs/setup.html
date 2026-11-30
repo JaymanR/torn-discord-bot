@@ -17,6 +17,7 @@
       <nav aria-label="Main">
         <a href="setup.html" aria-current="page">Set up</a>
         <a href="reminders.html">Reminders</a>
+        <a href="settings.html">Settings</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -27,14 +28,14 @@
   <main id="main">
     <div class="wrap read">
       <div class="page-head">
-        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 1 of 3</p>
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 1 of 4</p>
         <h1>Set up the bot</h1>
         <p class="lead">Link your Torn API key and let the bot message you. It takes about two minutes.</p>
         <div class="toc">
           <strong>On this page</strong>
           <ol>
             <li><a href="#create-key">Create a key for the bot</a></li>
-            <li><a href="#register">Run <code>/register</code></a></li>
+            <li><a class="with-cmd" href="#register"><span>Run</span> <code>/register</code></a></li>
             <li><a href="#paste">Paste your key</a></li>
             <li><a href="#dms">Allow direct messages</a></li>
           </ol>
@@ -60,13 +61,14 @@
           <p>In any channel of a server you share with the bot, type <code>/</code> and pick <strong>register</strong> from the list, then press Enter.</p>
 
           <figure class="shot">
-            <div class="dc" role="img" aria-label="Discord's command picker listing the bot's four commands: register, reminders, verify-key and forget, with register highlighted. The message box shows /register.">
+            <div class="dc" role="img" aria-label="Discord's command picker listing the bot's five commands: register, reminders, settings, verify-key and forget, with register highlighted. The message box shows /register.">
               <div class="dc-bar" aria-hidden="true"><span class="hash">#</span> general</div>
               <div style="height:0.75rem" aria-hidden="true"></div>
               <div class="dc-picker" aria-hidden="true">
                 <div class="title">Commands matching /</div>
                 <div class="row sel"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/register</span><span class="desc">Link your Torn API key so the bot can check your cooldowns, bars and company addiction</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/reminders</span><span class="desc">Choose which reminders you get</span></div>
+                <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/settings</span><span class="desc">Change how your reminders behave</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/verify-key</span><span class="desc">Check your saved Torn API key and resume your reminders</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/forget</span><span class="desc">Delete your stored Torn API key</span></div>
               </div>
@@ -144,7 +146,7 @@
           </ol>
           <p>If the bot can't reach you when a reminder is due, it keeps trying once an hour. When you turn a reminder on, the bot also sends a confirmation message, which tells you straight away whether this is set up right.</p>
           <div class="callout warn">
-            <p>If you get a private reply that starts <em>"I couldn't send you a direct message"</em>, this setting is the cause.</p>
+            <p>If the reply to <code>/reminders</code> shows a warning titled <em>"I couldn't send you a direct message"</em>, this setting is the cause.</p>
           </div>
         </li>
       </ol>
