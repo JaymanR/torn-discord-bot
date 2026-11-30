@@ -37,6 +37,16 @@ public sealed class KeyVerificationService(
     }
 
     /// <inheritdoc />
+    public async Task<bool> IsKeyRejectedAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types)
+    {
+        if (types.Count == 0) return false;
+
+        var apiKey = await users.GetTornApiKeyAsync(discordUserId);
+
+        return apiKey is not null && await torn.ValidateKeyAsync(apiKey) == TornKeyStatus.Invalid;
+    }
+
+    /// <inheritdoc />
     public async Task<bool> IsMissingBarsAccessAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types)
     {
         if (!types.Any(type => type is ReminderType.EnergyFull or ReminderType.NerveFull)) return false;

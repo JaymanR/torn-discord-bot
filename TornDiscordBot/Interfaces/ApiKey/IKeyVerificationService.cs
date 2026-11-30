@@ -13,6 +13,12 @@ public interface IKeyVerificationService
     /// <param name="discordUserId">The Discord user who owns the key.</param>
     Task<KeyVerificationResult> VerifyAsync(ulong discordUserId);
 
+    /// <summary>Checks whether Torn rejects the user's saved key, so that no reminder can arrive.</summary>
+    /// <param name="discordUserId">The Discord user who owns the key.</param>
+    /// <param name="types">The kinds of reminder to check for. Torn is only asked if there is at least one.</param>
+    /// <returns><see langword="true"/> only if Torn says the key is invalid or paused.</returns>
+    Task<bool> IsKeyRejectedAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types);
+
     /// <summary>Checks whether any of the reminders need the user's bars while their key can't read them.</summary>
     /// <param name="discordUserId">The Discord user who owns the key.</param>
     /// <param name="types">The kinds of reminder to check for. Torn is only asked if one of them needs bars.</param>

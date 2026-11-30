@@ -1,4 +1,3 @@
-using NetCord;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.Torn;
@@ -14,12 +13,11 @@ public sealed class KeyVerificationReplyBuilderTests
     [InlineData(TornKeyStatus.Invalid)]
     [InlineData(TornKeyStatus.AccessLevelTooLow)]
     [InlineData(TornKeyStatus.Unavailable)]
-    public void Create_RepliesPrivately(TornKeyStatus? status)
+    public void Create_AlwaysSaysSomething(TornKeyStatus? status)
     {
         var reply = KeyVerificationReplyBuilder.Create(new KeyVerificationResult(status));
 
-        Assert.True(reply.Flags!.Value.HasFlag(MessageFlags.Ephemeral));
-        Assert.NotEmpty(reply.Content!);
+        Assert.True(reply.Text is not null || reply.Warnings.Count > 0);
     }
 
     [Theory]
@@ -31,7 +29,8 @@ public sealed class KeyVerificationReplyBuilderTests
 
         var reply = KeyVerificationReplyBuilder.Create(verification);
 
-        Assert.Equal(expected, reply.Content);
+        Assert.Equal(expected, reply.Text);
+        Assert.Empty(reply.Warnings);
     }
 
     [Fact]
@@ -41,17 +40,26 @@ public sealed class KeyVerificationReplyBuilderTests
 
         var reply = KeyVerificationReplyBuilder.Create(verification);
 
-        Assert.EndsWith(ReminderFormBuilder.MissingBarsAccessWarning, reply.Content);
+        Assert.Equal(ReminderFormBuilder.MissingBarsAccessWarning, Assert.Single(reply.Warnings));
     }
 
     [Fact]
-    public void Create_LinksToUnpausingAndCreatingAKey_WhenTornRejectsTheKey()
+    public void Create_WarnsWithLinksToUnpausingAndCreatingAKey_WhenTornRejectsTheKey()
     {
         var reply = KeyVerificationReplyBuilder.Create(new KeyVerificationResult(TornKeyStatus.Invalid));
 
-        Assert.Equal(
-            $"Torn still rejects your key. [Unpause it]({TornUrls.ApiKeySettings}), or " +
-            $"[create a new one]({TornUrls.CreateKey}) and run `/register`.",
-            reply.Content);
+        var warning = Assert.Single(reply.Warnings);
+        Assert.Equal("Torn still rejects your key", warning.Title);
+        Assert.Equal([TornUrls.ApiKeySettings, TornUrls.CreateKey], warning.Links.Select(link => link.Url));
+    }
+
+    [Fact]
+    public void Create_WarnsWithALinkToCreatingAKey_WhenTheKeyHasTooLittleAccess()
+    {
+        var reply = KeyVerificationReplyBuilder.Create(
+            new KeyVerificationResult(TornKeyStatus.AccessLevelTooLow));
+
+        var warning = Assert.Single(reply.Warnings);
+        Assert.Equal(TornUrls.CreateKey, Assert.Single(warning.Links).Url);
     }
 }

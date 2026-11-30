@@ -111,6 +111,44 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(TornKeyStatus.Invalid, true)]
+    [InlineData(TornKeyStatus.Valid, false)]
+    [InlineData(TornKeyStatus.AccessLevelTooLow, false)]
+    [InlineData(TornKeyStatus.Unavailable, false)]
+    public async Task IsKeyRejectedAsync_IsTrueOnlyForAKeyTornRejects(TornKeyStatus status, bool expected)
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        _torn.TornKeyStatus = status;
+
+        var rejected = await _keyVerificationService.IsKeyRejectedAsync(UserId, [ReminderType.DrugCooldown]);
+
+        Assert.Equal(expected, rejected);
+    }
+
+    [Fact]
+    public async Task IsKeyRejectedAsync_IsStillTrue_AfterTheDirectMessageWarning()
+    {
+        await RegisterWithPostponedReminderAsync(ReminderType.CompanyAddiction);
+        _torn.TornKeyStatus = TornKeyStatus.Invalid;
+
+        var rejected = await _keyVerificationService.IsKeyRejectedAsync(UserId, [ReminderType.CompanyAddiction]);
+
+        Assert.True(rejected);
+    }
+
+    [Fact]
+    public async Task IsKeyRejectedAsync_DoesNotAskTorn_WhenNoRemindersAreOn()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        _torn.TornKeyStatus = TornKeyStatus.Invalid;
+
+        var rejected = await _keyVerificationService.IsKeyRejectedAsync(UserId, []);
+
+        Assert.False(rejected);
+        Assert.Equal(0, _torn.Requests);
+    }
+
+    [Theory]
     [InlineData(ReminderType.EnergyFull)]
     [InlineData(ReminderType.NerveFull)]
     public async Task VerifyAsync_ReportsMissingBarsAccess_WhenABarReminderIsOn(ReminderType type)

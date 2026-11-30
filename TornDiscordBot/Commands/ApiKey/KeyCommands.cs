@@ -48,7 +48,9 @@ public class KeyCommands(IRegisteredUserRepository userRepository, IKeyVerificat
 
         var verification = await keyVerification.VerifyAsync(Context.User.Id);
 
-        await FollowupAsync(KeyVerificationReplyBuilder.Create(verification));
+        var reply = KeyVerificationReplyBuilder.Create(verification);
+
+        await ModifyResponseAsync(message => ReplyBuilder.Fill(message, reply));
     }
 
     /// <summary>Deletes the user's stored Torn API key.</summary>

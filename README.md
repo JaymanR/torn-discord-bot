@@ -119,7 +119,8 @@ If something goes wrong, the bot tries again later:
 
 If Torn says your key is invalid or paused, the bot sends you one direct message with buttons to check the key
 again, create a new one or open your API key settings. It won't send another until your key has worked again or
-you've registered a new one.
+you've registered a new one. The reply to `/reminders` also tells you, each time you submit the form with a reminder
+ticked.
 
 After unpausing a key, press **Check my key** or run `/verify-key` to resume your reminders straight away.
 
