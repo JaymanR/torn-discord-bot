@@ -2,11 +2,13 @@ using NetCord.Rest;
 using NetCord.Services.ApplicationCommands;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.Reminders;
 
 namespace TornDiscordBot.Commands.Settings;
 
 /// <summary>Slash command for seeing and changing settings.</summary>
-public class SettingsCommands(IRegisteredUserRepository users) : ApplicationCommandModule<ApplicationCommandContext>
+public class SettingsCommands(IRegisteredUserRepository users, IQuietHoursRepository quietHours, TimeProvider time)
+    : ApplicationCommandModule<ApplicationCommandContext>
 {
     /// <summary>
     /// Privately shows the user their settings, with buttons to change them. A user who isn't registered is told to
@@ -23,6 +25,9 @@ public class SettingsCommands(IRegisteredUserRepository users) : ApplicationComm
 
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
 
-        await RespondAsync(InteractionCallback.Message(SettingsPanelBuilder.CreateReply(snooze)));
+        var quiet = await quietHours.GetAsync(Context.User.Id);
+        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, time.GetUtcNow());
+
+        await RespondAsync(InteractionCallback.Message(panel));
     }
 }

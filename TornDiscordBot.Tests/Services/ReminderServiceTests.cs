@@ -33,6 +33,7 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     private ServiceProvider _services = null!;
     private RegisteredUserRepository _users = null!;
     private ReminderRepository _reminders = null!;
+    private QuietHoursRepository _quietHours = null!;
     private ReminderService _reminderService = null!;
 
     public ReminderServiceTests()
@@ -53,8 +54,9 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         _users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
         _reminders = new ReminderRepository(factory);
-        var keyWarnings = new KeyWarningService(_users, _sender);
-        _reminderService = new ReminderService(_reminders, _users, _torn, _sender, keyWarnings, _clock,
+        _quietHours = new QuietHoursRepository(factory);
+        var keyWarnings = new KeyWarningService(_users, _quietHours, _sender, _clock);
+        _reminderService = new ReminderService(_reminders, _users, _quietHours, _torn, _sender, keyWarnings, _clock,
             NullLogger<ReminderService>.Instance);
 
         await _users.SaveTornApiKeyAsync(UserId, Key);
@@ -173,6 +175,104 @@ public sealed class ReminderServiceTests : IAsyncLifetime
 
         // The repeat is already overdue, so it goes at the next routine check.
         Assert.Equal([Hours(1), Hours(1, 35)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task MessageDueDuringQuietHours_IsSentWhenTheyEnd_ThenRepeats()
+    {
+        await QuietOnThursdayAsync(from: 1, until: 7);
+        _torn.DrugCooldownEndsAt = Start + Hours(2);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(7), Hours(7, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task RepeatDueDuringQuietHours_FollowsThemAfterwards()
+    {
+        await SnoozeAsync(repeats: 2, minutes: 60);
+        await QuietOnThursdayAsync(from: 2, until: 5);
+        _torn.DrugCooldownEndsAt = Start + Hours(1, 30);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(1, 30), Hours(5), Hours(6)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task HeldReminder_IsNotCheckedAgainUntilQuietHoursEnd()
+    {
+        await QuietOnThursdayAsync(from: 1, until: 7);
+        _torn.DrugCooldownEndsAt = Start + Hours(2);
+
+        await RunUntilAsync(Hours(6, 59));
+
+        Assert.Equal(2, _torn.Requests);
+        Assert.Empty(_sender.Messages);
+    }
+
+    [Fact]
+    public async Task HeldReminder_IsDropped_IfANewCooldownIsRunningWhenQuietHoursEnd()
+    {
+        await QuietOnThursdayAsync(from: 1, until: 7);
+        _torn.DrugCooldownEndsAt = Start + Hours(2);
+        await RunUntilAsync(Hours(3));
+
+        _torn.DrugCooldownEndsAt = Start + Hours(10);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(10), Hours(10, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task CooldownThatComesAndGoesDuringQuietHours_IsStillReminded()
+    {
+        await QuietOnThursdayAsync(from: 1, until: 7);
+        await RunUntilAsync(Hours(2));
+
+        _torn.DrugCooldownEndsAt = Start + Hours(5);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(7), Hours(7, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task QuietHours_AreInTheUsersTimeZone()
+    {
+        // The start is Wednesday 19:00 in New York, so this is 01:00 to 04:00 after it.
+        await _quietHours.SaveAsync(UserId, new QuietHours("America/New_York", [])
+            .WithDays([DayOfWeek.Wednesday], new TimeOnly(20, 0), new TimeOnly(23, 0)));
+        _torn.DrugCooldownEndsAt = Start + Hours(2);
+
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(4), Hours(4, 15)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task ClearingQuietHours_AndMakingRemindersDue_SendsAHeldReminder()
+    {
+        await QuietOnThursdayAsync(from: 1, until: 7);
+        _torn.DrugCooldownEndsAt = Start + Hours(2);
+        await RunUntilAsync(Hours(3));
+
+        await _quietHours.SaveAsync(UserId, QuietHours.Default);
+        await _reminders.MakeDueAsync(UserId); // what saving quiet hours does
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(3, 1), Hours(3, 16)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task RejectedKeyWarning_WaitsForQuietHoursToEnd()
+    {
+        await QuietOnThursdayAsync(from: 0, until: 2);
+        _torn.Failure = TornKeyStatus.Invalid;
+
+        await RunUntilAsync(Hours(5));
+
+        Assert.Equal([Hours(2)], _sender.SentAfter);
     }
 
     [Fact]
@@ -677,6 +777,11 @@ public sealed class ReminderServiceTests : IAsyncLifetime
             .Select(sent => sent.Second);
 
     private static TimeSpan Hours(int hours, int minutes = 0) => new(hours, minutes, 0);
+
+    /// <summary>Gives the user quiet hours in Torn time on the day the test starts, a Thursday.</summary>
+    private Task QuietOnThursdayAsync(int from, int until) =>
+        _quietHours.SaveAsync(UserId, QuietHours.Default.WithDays(
+            [DayOfWeek.Thursday], new TimeOnly(from, 0), new TimeOnly(until, 0)));
 
     /// <summary>Sets how the user's reminders repeat.</summary>
     private Task SnoozeAsync(int repeats, int minutes) =>

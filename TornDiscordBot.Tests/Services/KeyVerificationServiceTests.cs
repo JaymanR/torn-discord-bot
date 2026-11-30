@@ -40,7 +40,8 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
 
         _users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
         _reminders = new ReminderRepository(factory);
-        var keyWarnings = new KeyWarningService(_users, new UnusedSender());
+        var keyWarnings = new KeyWarningService(
+            _users, new QuietHoursRepository(factory), new UnusedSender(), TimeProvider.System);
         _keyVerificationService = new KeyVerificationService(_users, _reminders, _torn, keyWarnings);
     }
 

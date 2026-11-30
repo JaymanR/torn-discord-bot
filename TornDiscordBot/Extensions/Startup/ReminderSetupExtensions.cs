@@ -25,6 +25,7 @@ public static class ReminderSetupExtensions
         {
             builder.Services.TryAddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<IReminderRepository, ReminderRepository>();
+            builder.Services.AddSingleton<IQuietHoursRepository, QuietHoursRepository>();
             builder.Services.AddTransient<IReminderService, ReminderService>();
             builder.Services.AddTransient<IKeyWarningService, KeyWarningService>();
             builder.Services.AddTransient<IKeyVerificationService, KeyVerificationService>();
@@ -43,6 +44,8 @@ public static class ReminderSetupExtensions
             host.AddApplicationCommandModule<SettingsCommands>();
             host.AddComponentInteractionModule<ButtonInteractionContext, ChangeSnoozeButtonHandler>();
             host.AddComponentInteractionModule<ModalInteractionContext, SnoozeFormSubmissionModal>();
+            host.AddComponentInteractionModule<ButtonInteractionContext, QuietHoursButtonHandler>();
+            host.AddComponentInteractionModule<ModalInteractionContext, QuietHoursFormSubmissionModal>();
         }
     }
 }

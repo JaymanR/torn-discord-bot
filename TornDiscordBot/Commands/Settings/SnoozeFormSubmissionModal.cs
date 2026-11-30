@@ -3,13 +3,16 @@ using NetCord.Rest;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Interfaces;
+using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.Reminders;
 
 namespace TornDiscordBot.Commands.Settings;
 
 /// <summary>Handles submissions of the snooze form opened from the settings panel.</summary>
-public class SnoozeFormSubmissionModal(IRegisteredUserRepository users)
-    : ComponentInteractionModule<ModalInteractionContext>
+public class SnoozeFormSubmissionModal(
+    IRegisteredUserRepository users,
+    IQuietHoursRepository quietHours,
+    TimeProvider time) : ComponentInteractionModule<ModalInteractionContext>
 {
     /// <summary>
     /// Saves the chosen settings and updates the panel to show them and what they replaced. A user who is no longer
@@ -30,13 +33,10 @@ public class SnoozeFormSubmissionModal(IRegisteredUserRepository users)
             TimeSpan.FromMinutes(GetSelectedNumber(SnoozeFormBuilder.IntervalId)));
         await users.SaveSnoozeSettingsAsync(Context.User.Id, after);
 
+        var quiet = await quietHours.GetAsync(Context.User.Id);
         var notice = SettingsPanelBuilder.DescribeSnoozeChange(before, after);
 
-        await RespondAsync(InteractionCallback.ModifyMessage(panel =>
-        {
-            panel.Components = SettingsPanelBuilder.CreateComponents(after, notice);
-            panel.Flags = MessageFlags.IsComponentsV2;
-        }));
+        await RespondAsync(SettingsPanelBuilder.CreateUpdate(after, quiet, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the number selected in one of the form's choices.</summary>

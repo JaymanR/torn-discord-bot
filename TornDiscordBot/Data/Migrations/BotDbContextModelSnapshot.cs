@@ -17,6 +17,25 @@ namespace TornDiscordBot.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("TornDiscordBot.Entities.QuietPeriod", b =>
+                {
+                    b.Property<long>("DiscordUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly>("Until")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("DiscordUserId", "Day");
+
+                    b.ToTable("QuietPeriods");
+                });
+
             modelBuilder.Entity("TornDiscordBot.Entities.RegisteredUser", b =>
                 {
                     b.Property<long>("DiscordUserId")
@@ -37,6 +56,12 @@ namespace TornDiscordBot.Data.Migrations
 
                     b.Property<int>("SnoozeRepeats")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Etc/UTC");
 
                     b.HasKey("DiscordUserId");
 
@@ -63,6 +88,15 @@ namespace TornDiscordBot.Data.Migrations
                     b.HasKey("DiscordUserId", "Type");
 
                     b.ToTable("Reminders");
+                });
+
+            modelBuilder.Entity("TornDiscordBot.Entities.QuietPeriod", b =>
+                {
+                    b.HasOne("TornDiscordBot.Entities.RegisteredUser", null)
+                        .WithMany()
+                        .HasForeignKey("DiscordUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TornDiscordBot.Entities.Reminder", b =>

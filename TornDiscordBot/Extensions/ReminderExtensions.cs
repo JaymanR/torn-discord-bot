@@ -90,6 +90,13 @@ public static class ReminderExtensions
             reminder.NextCheckAt = now + BlockedMessageInterval;
 
         /// <summary>
+        /// Holds back a message that is due during quiet hours, until they end. The sent count and last sent time are
+        /// kept.
+        /// </summary>
+        /// <param name="quietEndsAt">When quiet hours end.</param>
+        public void HoldUntil(DateTimeOffset quietEndsAt) => reminder.NextCheckAt = quietEndsAt;
+
+        /// <summary>
         /// Sets when to try again after Torn didn't return the time left. The sent count and last sent time are kept.
         /// </summary>
         /// <param name="tornKeyStatus">What the failed request showed about the key.</param>
