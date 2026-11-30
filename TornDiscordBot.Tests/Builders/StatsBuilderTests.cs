@@ -9,6 +9,8 @@ namespace TornDiscordBot.Tests.Builders;
 /// <summary>Tests for the replies showing a player's stats as they are now.</summary>
 public sealed class StatsBuilderTests
 {
+    private const ulong UserId = 42;
+
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -168,7 +170,7 @@ public sealed class StatsBuilderTests
     public void Create_SaysWhenTornSendsNoStats(TornKeyStatus status)
     {
         var components = StatsBuilder.Create(
-            new PersonalStatsResult(status), Now, isDetailed: false, includePrivate: true);
+            new PersonalStatsResult(status), UserId, Now, isDetailed: false, includePrivate: true);
 
         var text = Assert.IsType<TextDisplayProperties>(Assert.Single(components));
         Assert.Equal(StatsBuilder.UnavailableReply, text.Content);
@@ -178,9 +180,36 @@ public sealed class StatsBuilderTests
     public void Create_WarnsWhenTheKeyCannotReadAnyStats()
     {
         var components = StatsBuilder.Create(
-            new PersonalStatsResult(TornKeyStatus.AccessLevelTooLow), Now, isDetailed: false, includePrivate: false);
+            new PersonalStatsResult(TornKeyStatus.AccessLevelTooLow), UserId, Now,
+            isDetailed: false, includePrivate: false);
 
         Assert.Contains(WarningBuilder.MissingStatsAccess.Title, GetTexts(Assert.Single(components))[0]);
+    }
+
+    [Theory]
+    [InlineData(false, true, "Show details", "stats-show-details:42")]
+    [InlineData(false, false, "Show details", "stats-show-details:42")]
+    [InlineData(true, true, "Show summary", "stats-show-summary:42")]
+    [InlineData(true, false, "Show summary", "stats-show-summary:42")]
+    public void Create_EndsWithAButtonThatSwitchesVersion_NamingWhoRanTheCommand(
+        bool isDetailed, bool includePrivate, string label, string id)
+    {
+        var components = Create(new() { [PersonalStats.Networth] = 1 }, isDetailed, includePrivate);
+
+        var box = Assert.IsType<ComponentContainerProperties>(components[0]);
+        var row = Assert.IsType<ActionRowProperties>(box.Components!.Last());
+        var button = Assert.IsType<ButtonProperties>(Assert.Single(row.Components!));
+        Assert.Equal(label, button.Label);
+        Assert.Equal(id, button.CustomId);
+    }
+
+    [Fact]
+    public void NotOwnerReply_IsPrivate()
+    {
+        var reply = StatsBuilder.CreateNotOwnerReply();
+
+        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
+        Assert.Contains("/stats", reply.Content);
     }
 
     [Fact]
@@ -200,7 +229,7 @@ public sealed class StatsBuilderTests
     private static IReadOnlyList<IMessageComponentProperties> Create(
         Dictionary<string, long> stats, bool isDetailed = false, bool includePrivate = true) =>
         StatsBuilder.Create(
-            new PersonalStatsResult(TornKeyStatus.Valid, stats), Now, isDetailed, includePrivate);
+            new PersonalStatsResult(TornKeyStatus.Valid, stats), UserId, Now, isDetailed, includePrivate);
 
     private static string Section(string heading, params string[] tables) =>
         DailyReportBuilderTests.Section(heading, tables);

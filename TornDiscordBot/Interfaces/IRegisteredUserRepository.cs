@@ -53,6 +53,18 @@ public interface IRegisteredUserRepository
     /// <param name="threshold">The addiction at which they want to be told.</param>
     Task SaveAddictionThresholdAsync(ulong discordUserId, int threshold);
 
+    /// <summary>Checks whether the user last chose to see every stat with <c>/stats</c>.</summary>
+    /// <param name="discordUserId">The Discord user asking for their stats.</param>
+    /// <returns>
+    /// <see langword="false"/> if they chose the summary, haven't made a choice or aren't registered.
+    /// </returns>
+    Task<bool> IsStatsDetailedAsync(ulong discordUserId);
+
+    /// <summary>Stores which version of <c>/stats</c> the user chose. Does nothing if they aren't registered.</summary>
+    /// <param name="discordUserId">The Discord user asking for their stats.</param>
+    /// <param name="isDetailed">Whether they chose to see every stat.</param>
+    Task SaveStatsDetailedAsync(ulong discordUserId, bool isDetailed);
+
     /// <summary>Deletes the user, including their stored Torn API key.</summary>
     /// <param name="discordUserId">The Discord user who owns the key.</param>
     /// <returns><see langword="true"/> if a user was deleted; <see langword="false"/> if they weren't registered.</returns>

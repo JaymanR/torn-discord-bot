@@ -12,6 +12,18 @@ namespace TornDiscordBot.Builders;
 /// <summary>Builds the replies to a user who asked for their stats as Torn reports them now.</summary>
 public static class StatsBuilder
 {
+    /// <summary>
+    /// The start of the ID Discord sends back when the button that shows every stat is pressed. The rest names the
+    /// user who ran the command.
+    /// </summary>
+    public const string ShowDetailsButtonId = "stats-show-details";
+
+    /// <summary>
+    /// The start of the ID Discord sends back when the button that goes back to the summary is pressed. The rest names
+    /// the user who ran the command.
+    /// </summary>
+    public const string ShowSummaryButtonId = "stats-show-summary";
+
     /// <summary>What's said when Torn didn't send any stats, unless the key's access is the reason.</summary>
     public const string UnavailableReply =
         "I couldn't get your stats from Torn. Try again in a moment, or run `/verify-key` to check your key.";
@@ -24,17 +36,27 @@ public static class StatsBuilder
     };
 
     /// <summary>
-    /// Creates the contents of the reply: either a summary of a few lines or every stat, under headings. If Torn sent
-    /// no stats, it says what's wrong instead.
+    /// Creates a private reply telling a user that only the person who ran the command can use its button.
+    /// </summary>
+    public static InteractionMessageProperties CreateNotOwnerReply() => new()
+    {
+        Content = "Only the person who ran this can change it. Run `/stats` to see your own.",
+        Flags = MessageFlags.Ephemeral
+    };
+
+    /// <summary>
+    /// Creates the contents of the reply: either a summary of a few lines or every stat, under headings, with a button
+    /// that switches to the other. If Torn sent no stats, it says what's wrong instead.
     /// </summary>
     /// <param name="result">What Torn said when asked for the stats.</param>
+    /// <param name="userId">The user who ran the command, and so can use the button.</param>
     /// <param name="now">When Torn was asked.</param>
     /// <param name="isDetailed">Whether to include every stat instead of a summary.</param>
     /// <param name="includePrivate">
     /// Whether to include battle stats and the other <see cref="PersonalStats.Private"/> stats.
     /// </param>
     public static IReadOnlyList<IMessageComponentProperties> Create(
-        PersonalStatsResult result, DateTimeOffset now, bool isDetailed, bool includePrivate)
+        PersonalStatsResult result, ulong userId, DateTimeOffset now, bool isDetailed, bool includePrivate)
     {
         if (result.Stats is null)
             return ReplyBuilder.CreateComponents(result.TornKeyStatus == TornKeyStatus.AccessLevelTooLow
@@ -64,6 +86,8 @@ public static class StatsBuilder
             contents.Add(new TextDisplayProperties(
                 "-# Private stats are left out here. Use `/stats` in a direct message with me to see them."));
 
+        contents.Add(new ActionRowProperties([CreateSwitchButton(userId, isDetailed)]));
+
         List<IMessageComponentProperties> components = [new ComponentContainerProperties(contents)];
 
         if (includePrivate && result.IsMissingAccess)
@@ -71,6 +95,16 @@ public static class StatsBuilder
                 new Reply(Text: null, [WarningBuilder.MissingStatsAccess])));
 
         return components;
+    }
+
+    /// <summary>Creates the button that switches from the version shown to the other one.</summary>
+    private static ButtonProperties CreateSwitchButton(ulong userId, bool isDetailed)
+    {
+        var (id, label) = isDetailed
+            ? (ShowSummaryButtonId, "Show summary")
+            : (ShowDetailsButtonId, "Show details");
+
+        return new ButtonProperties($"{id}:{userId}", label, ButtonStyle.Secondary);
     }
 
     /// <summary>

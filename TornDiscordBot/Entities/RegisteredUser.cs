@@ -24,6 +24,9 @@ public class RegisteredUser
     /// <summary>Whether the user's daily report has every stat that changed instead of a summary.</summary>
     public bool IsDailyReportDetailed { get; set; }
 
+    /// <summary>Whether the user last chose to see every stat with <c>/stats</c> instead of the summary.</summary>
+    public bool IsStatsDetailed { get; set; }
+
     /// <summary>The IANA name of the time zone that the user's quiet hours are in.</summary>
     public string TimeZoneId { get; set; } = QuietHours.TornTimeZoneId;
 }

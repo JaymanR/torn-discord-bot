@@ -200,6 +200,40 @@ public sealed class RegisteredUserRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StatsDetail_IsOffUntilSaved_AndBelongsToOneUser()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        await _repository.SaveTornApiKeyAsync(OtherUser, OtherKey);
+        Assert.False(await _repository.IsStatsDetailedAsync(User));
+
+        await _repository.SaveStatsDetailedAsync(User, true);
+        await _repository.SaveTornApiKeyAsync(User, OtherKey);
+
+        Assert.True(await _repository.IsStatsDetailedAsync(User));
+        Assert.False(await _repository.IsStatsDetailedAsync(OtherUser));
+    }
+
+    [Fact]
+    public async Task SaveStatsDetailedAsync_CanGoBackToTheSummary()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        await _repository.SaveStatsDetailedAsync(User, true);
+
+        await _repository.SaveStatsDetailedAsync(User, false);
+
+        Assert.False(await _repository.IsStatsDetailedAsync(User));
+    }
+
+    [Fact]
+    public async Task SaveStatsDetailedAsync_DoesNotRegisterAUser()
+    {
+        await _repository.SaveStatsDetailedAsync(User, true);
+
+        Assert.False(await _repository.IsRegisteredAsync(User));
+        Assert.False(await _repository.IsStatsDetailedAsync(User));
+    }
+
+    [Fact]
     public async Task DeleteAsync_RemovesOnlyThatUser()
     {
         await _repository.SaveTornApiKeyAsync(User, Key);

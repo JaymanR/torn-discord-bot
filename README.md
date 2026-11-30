@@ -172,14 +172,16 @@ Anything that didn't change is left out, apart from networth and any company add
 
 ## Stats
 
-`/stats` shows your numbers as Torn reports them at that moment, without displaying the daily chnages. It covers the same things as the
-[daily report](#daily-report) and follows the same choice between the summary and **Detailed report**.
+`/stats` shows your numbers as Torn reports them at that moment, without displaying the daily changes. It covers the
+same things as the [daily report](#daily-report).
 
+- You get the summary the first time. Press **Show details** under it for every stat, and **Show summary** to go
+  back. The next `/stats` uses the one you chose last.
+- Only the person who ran the command can use the button, and each press reads the stats from Torn again.
 - The reply stays in the channel. Battle stats, work stats, stock profit, company addiction and the networth
   breakdown are only included when you use it in a direct message with the bot.
-- Nothing is saved, and it doesn't change what the next daily report counts from.
-- It works with the daily report off, using the version you chose last. If you never chose, you get the summary.
-  **Change detail** is only in `/settings` while the report is on.
+- Your stats aren't saved, and it doesn't change what the next daily report counts from.
+- It works with the daily report off, and the report's **Detailed report** choice doesn't affect it.
 - Your key needs the same access as for the daily report.
 
 ## Your API key

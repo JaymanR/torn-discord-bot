@@ -78,6 +78,9 @@ namespace TornDiscordBot.Data.Migrations
                     b.Property<bool>("IsDailyReportDetailed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsStatsDetailed")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("RejectedKeyWarningSent")
                         .HasColumnType("INTEGER");
 
