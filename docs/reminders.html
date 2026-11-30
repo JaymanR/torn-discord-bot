@@ -64,6 +64,7 @@
                       <label class="dc-check"><input type="checkbox" value="BoosterCooldown"><span><span class="t">Booster cooldown</span><span class="d">Messages you when your booster cooldown ends</span></span></label>
                       <label class="dc-check"><input type="checkbox" value="EnergyFull"><span><span class="t">Energy full</span><span class="d">Messages you when your energy is full</span></span></label>
                       <label class="dc-check"><input type="checkbox" value="NerveFull"><span><span class="t">Nerve full</span><span class="d">Messages you when your nerve is full</span></span></label>
+                      <label class="dc-check"><input type="checkbox" value="CompanyAddiction"><span><span class="t">Company addiction</span><span class="d">Messages you when it reaches your threshold in /settings</span></span></label>
                     </div>
                   </fieldset>
                 </div>
@@ -78,7 +79,8 @@
 
           <div class="callout warn">
             <p>If the bot can't send that message, the private reply adds a warning to allow direct messages from server members in the server's privacy settings. See <a href="setup.html#dms">Allow direct messages</a>.</p>
-            <p>If your key can't read your energy and nerve bars, you'll also be told: <em>"Your API key can't read your energy or nerve bars. Create a Minimal Access key, then run <code>/register</code> again."</em></p>
+            <p>If your key can't read your energy and nerve bars, you'll also be told: <em>"Your API key can't read your energy or nerve bars. Create a Limited Access key, then run <code>/register</code> again."</em></p>
+            <p>If you turn on company addiction and your key can't read it, you'll be told that too, with a link to create a key that can.</p>
           </div>
         </li>
 
@@ -138,13 +140,34 @@
               </div>
               <figcaption><strong>Nerve full</strong> offers crimes or jail, the two places nerve is spent.</figcaption>
             </figure>
+
+            <figure class="shot">
+              <div class="dc" role="img" aria-label="Direct message: 'Your company addiction is 10. Your threshold is 10.' with a Travel Agency button.">
+                <div class="dc-body" aria-hidden="true">
+                  <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                    <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">11:05 AM</span></div>
+                    <div class="text">Your company addiction is 10. Your threshold is 10.</div>
+                    <div class="dc-btns"><span class="dc-btn link">Travel Agency</span></div>
+                  </div></div>
+                </div>
+              </div>
+              <figcaption><strong>Company addiction</strong> opens the travel agency, for a trip to rehab in Switzerland.</figcaption>
+            </figure>
           </div>
 
           <h3>When does a reminder start?</h3>
           <ul>
             <li>All reminders are off until you turn them on.</li>
-            <li>A reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below full.</li>
+            <li>A cooldown or bar reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below full.</li>
             <li>If you turn one on when there's nothing to wait for, for example your energy is already full, you get nothing until the next time. Spend some energy and the countdown begins.</li>
+          </ul>
+
+          <h3 id="addiction">The company addiction alert</h3>
+          <ul>
+            <li>It's sent when the company effectiveness you lose to addiction reaches your threshold. That's 10 unless you press <strong>Change threshold</strong> in <code>/settings</code>, where you can pick from 1 to 100.</li>
+            <li>If you're already there when you turn the alert on or change the threshold, you're told at the next check.</li>
+            <li>The bot checks every hour, and sends nothing while you aren't in a company.</li>
+            <li>Your key needs your company's employee list with sensitive data, or Limited Access. Only your own entry is used.</li>
           </ul>
         </li>
 

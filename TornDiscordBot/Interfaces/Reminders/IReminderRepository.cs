@@ -32,6 +32,14 @@ public interface IReminderRepository
     /// <param name="discordUserId">The Discord user being reminded.</param>
     Task MakeDueAsync(ulong discordUserId);
 
+    /// <summary>
+    /// Starts one of a user's reminders again, so its next message is the first one, and makes it due. Does nothing
+    /// if it isn't turned on.
+    /// </summary>
+    /// <param name="discordUserId">The Discord user being reminded.</param>
+    /// <param name="type">The kind of reminder.</param>
+    Task RestartAsync(ulong discordUserId, ReminderType type);
+
     /// <summary>Saves a reminder's progress. Does nothing if the reminder has been turned off.</summary>
     /// <param name="reminder">The reminder to save.</param>
     Task UpdateAsync(Reminder reminder);

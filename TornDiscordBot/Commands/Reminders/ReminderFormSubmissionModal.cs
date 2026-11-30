@@ -6,6 +6,7 @@ using TornDiscordBot.Entities;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Interfaces.ApiKey;
 using TornDiscordBot.Interfaces.Reminders;
+using TornDiscordBot.Models;
 
 namespace TornDiscordBot.Commands.Reminders;
 
@@ -28,7 +29,7 @@ public class ReminderFormSubmissionModal(
 
         if (!await users.IsRegisteredAsync(Context.User.Id))
         {
-            await ReplyAsync(ReminderFormBuilder.NotRegisteredReply);
+            await ReplyAsync(new Reply(ReminderFormBuilder.NotRegisteredReply, []));
             return;
         }
 
@@ -36,7 +37,7 @@ public class ReminderFormSubmissionModal(
         var after = GetTickedTypes();
         await reminders.SetEnabledTypesAsync(Context.User.Id, after);
 
-        List<string> paragraphs = [ReminderFormBuilder.DescribeChanges(before, after)];
+        List<Warning> warnings = [];
         var turnedOn = after.Except(before).ToList();
 
         if (turnedOn.Count > 0)
@@ -44,13 +45,23 @@ public class ReminderFormSubmissionModal(
             var confirmation = ReminderMessageBuilder.CreateConfirmation(turnedOn);
 
             if (!await messages.TrySendDirectMessageAsync(Context.User.Id, confirmation.Text))
-                paragraphs.Add(ReminderFormBuilder.BlockedMessagesWarning);
+                warnings.Add(ReminderFormBuilder.BlockedMessagesWarning);
         }
 
-        if (await keyVerification.IsMissingBarsAccessAsync(Context.User.Id, after))
-            paragraphs.Add(ReminderFormBuilder.MissingBarsAccessWarning);
+        if (await keyVerification.IsKeyRejectedAsync(Context.User.Id, after))
+        {
+            warnings.Add(ReminderFormBuilder.RejectedKeyWarning);
+        }
+        else
+        {
+            if (await keyVerification.IsMissingBarsAccessAsync(Context.User.Id, after))
+                warnings.Add(ReminderFormBuilder.MissingBarsAccessWarning);
 
-        await ReplyAsync(string.Join("\n\n", paragraphs));
+            if (await keyVerification.IsMissingCompanyAccessAsync(Context.User.Id, after))
+                warnings.Add(ReminderFormBuilder.MissingCompanyAccessWarning);
+        }
+
+        await ReplyAsync(new Reply(ReminderFormBuilder.DescribeChanges(before, after), warnings));
     }
 
     /// <summary>Reads the ticked reminders from the submitted form.</summary>
@@ -65,7 +76,7 @@ public class ReminderFormSubmissionModal(
             .Select(Enum.Parse<ReminderType>)
     ];
 
-    /// <summary>Sends a reply that only the user can see.</summary>
-    private Task<RestMessage> ReplyAsync(string content) =>
-        FollowupAsync(new InteractionMessageProperties { Content = content, Flags = MessageFlags.Ephemeral });
+    /// <summary>Shows a reply in the private response that was deferred.</summary>
+    private Task<RestMessage> ReplyAsync(Reply reply) =>
+        ModifyResponseAsync(message => ReplyBuilder.Fill(message, reply));
 }

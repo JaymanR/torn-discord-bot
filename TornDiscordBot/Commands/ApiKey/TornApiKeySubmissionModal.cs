@@ -55,7 +55,7 @@ public partial class TornApiKeySubmissionModal(
                     break;
                 case TornKeyStatus.AccessLevelTooLow:
                     reply = "That key doesn't have enough access to read cooldowns. " +
-                            $"[Create a key for this bot]({TornUrls.CreateKey}), or use a Minimal Access key, " +
+                            $"[Create a key for this bot]({TornUrls.CreateKey}), or use a Limited Access key, " +
                             "then run `/register` again.";
                     break;
                 case TornKeyStatus.Unavailable:

@@ -41,6 +41,11 @@ namespace TornDiscordBot.Data.Migrations
                     b.Property<long>("DiscordUserId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("AddictionThreshold")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(10);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 

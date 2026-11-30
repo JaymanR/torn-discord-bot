@@ -22,6 +22,7 @@ public sealed class ReminderFormBuilderTests
     [InlineData(ReminderType.BoosterCooldown)]
     [InlineData(ReminderType.EnergyFull)]
     [InlineData(ReminderType.NerveFull)]
+    [InlineData(ReminderType.CompanyAddiction)]
     public void CreateForm_TicksOnlyRemindersThatAreOn(ReminderType on)
     {
         var checkboxes = GetCheckboxes([on]);

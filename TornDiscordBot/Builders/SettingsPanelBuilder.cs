@@ -16,27 +16,32 @@ public static class SettingsPanelBuilder
     /// <summary>The ID Discord sends back when the user presses the button that clears quiet hours.</summary>
     public const string ClearQuietHoursButtonId = "clear-quiet-hours";
 
+    /// <summary>The ID Discord sends back when the user presses the button that changes the threshold.</summary>
+    public const string ChangeAddictionThresholdButtonId = "change-addiction-threshold";
+
     /// <summary>Creates a reply holding the panel, which only the user can see.</summary>
     /// <param name="snooze">How the user's reminders repeat.</param>
     /// <param name="quietHours">When the user's reminders are held.</param>
+    /// <param name="addictionThreshold">The company addiction at which the user is told about it.</param>
     /// <param name="now">The current time.</param>
     public static InteractionMessageProperties CreateReply(
-        SnoozeSettings snooze, QuietHours quietHours, DateTimeOffset now) => new()
+        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DateTimeOffset now) => new()
     {
-        Components = CreateComponents(snooze, quietHours, now),
+        Components = CreateComponents(snooze, quietHours, addictionThreshold, now),
         Flags = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2
     };
 
     /// <summary>Creates the response that redraws the panel that a button or form was used from.</summary>
     /// <param name="snooze">How the user's reminders repeat.</param>
     /// <param name="quietHours">When the user's reminders are held.</param>
+    /// <param name="addictionThreshold">The company addiction at which the user is told about it.</param>
     /// <param name="now">The current time.</param>
     /// <param name="notice">A line to show under the settings, such as what has just changed.</param>
     public static InteractionCallbackProperties<MessageOptions> CreateUpdate(
-        SnoozeSettings snooze, QuietHours quietHours, DateTimeOffset now, string notice) =>
+        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DateTimeOffset now, string notice) =>
         InteractionCallback.ModifyMessage(panel =>
         {
-            panel.Components = CreateComponents(snooze, quietHours, now, notice);
+            panel.Components = CreateComponents(snooze, quietHours, addictionThreshold, now, notice);
             panel.Flags = MessageFlags.IsComponentsV2;
         });
 
@@ -50,10 +55,12 @@ public static class SettingsPanelBuilder
     /// <summary>Creates the contents of the panel.</summary>
     /// <param name="snooze">How the user's reminders repeat.</param>
     /// <param name="quietHours">When the user's reminders are held.</param>
+    /// <param name="addictionThreshold">The company addiction at which the user is told about it.</param>
     /// <param name="now">The current time.</param>
     /// <param name="notice">A line to show under the settings, such as what has just changed.</param>
     public static IReadOnlyList<IMessageComponentProperties> CreateComponents(
-        SnoozeSettings snooze, QuietHours quietHours, DateTimeOffset now, string? notice = null)
+        SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DateTimeOffset now,
+        string? notice = null)
     {
         var changeSnooze = new ButtonProperties(ChangeSnoozeButtonId, "Change snooze", ButtonStyle.Primary);
 
@@ -65,7 +72,9 @@ public static class SettingsPanelBuilder
                 new TextDisplayProperties($"**Snooze**\n{DescribeSnooze(snooze)}")
             ]),
             new ComponentSeparatorProperties(),
-            .. CreateQuietHoursSection(quietHours, now)
+            .. CreateQuietHoursSection(quietHours, now),
+            new ComponentSeparatorProperties(),
+            CreateAddictionSection(addictionThreshold)
         ];
 
         if (notice is not null)
@@ -73,6 +82,12 @@ public static class SettingsPanelBuilder
 
         return [new ComponentContainerProperties(contents)];
     }
+
+    /// <summary>Says whether a change to the addiction threshold made a difference and, if it did, what it was.</summary>
+    /// <param name="before">The threshold before the change.</param>
+    /// <param name="after">The threshold now.</param>
+    public static string DescribeAddictionThresholdChange(int before, int after) =>
+        before == after ? "No changes." : $"Saved. The threshold was {before}.";
 
     /// <summary>Says whether a change to snooze made a difference and, if it did, what it was before.</summary>
     /// <param name="before">The settings before the change.</param>
@@ -103,6 +118,19 @@ public static class SettingsPanelBuilder
             changes.Add($"Time zone was {QuietHoursFormBuilder.DescribeTimeZone(before.TimeZoneId)}.");
 
         return changes.Count == 0 ? "No changes." : $"Saved. {string.Join(" ", changes)}";
+    }
+
+    /// <summary>Creates the part of the panel about the company addiction alert.</summary>
+    private static ComponentSectionProperties CreateAddictionSection(int threshold)
+    {
+        var change = new ButtonProperties(ChangeAddictionThresholdButtonId, "Change threshold", ButtonStyle.Primary);
+
+        return new ComponentSectionProperties(change,
+        [
+            new TextDisplayProperties(
+                $"**Company addiction**\nThe alert is sent when your addiction reaches {threshold}, then daily " +
+                "until it drops below. Snooze doesn't apply. Turn it on with `/reminders`.")
+        ]);
     }
 
     /// <summary>Gets when a day's quiet period starts and ends, or <see langword="null"/> if it has none.</summary>

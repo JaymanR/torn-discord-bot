@@ -70,6 +70,19 @@ public sealed class ReminderRepository(IDbContextFactory<BotDbContext> dbFactory
     }
 
     /// <inheritdoc />
+    public async Task RestartAsync(ulong discordUserId, ReminderType type)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        await db.Reminders
+            .Where(r => r.DiscordUserId == discordUserId && r.Type == type)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(r => r.SentCount, 0)
+                .SetProperty(r => r.LastSentAt, (DateTimeOffset?)null)
+                .SetProperty(r => r.NextCheckAt, DateTimeOffset.MinValue));
+    }
+
+    /// <inheritdoc />
     public async Task UpdateAsync(Reminder reminder)
     {
         await using var db = await dbFactory.CreateDbContextAsync();

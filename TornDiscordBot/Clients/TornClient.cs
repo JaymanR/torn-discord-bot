@@ -28,18 +28,45 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
         return new BarsResult(keyStatus, bars);
     }
 
+    /// <inheritdoc />
+    public async Task<CompanyAddictionResult> GetCompanyAddictionAsync(string apiKey)
+    {
+        var (infoStatus, info) = await GetDataAsync(apiKey, "key/info", "info", ReadKeyOwner);
+        if (info is null) return new CompanyAddictionResult(infoStatus);
+        if (info.CompanyId is null) return new CompanyAddictionResult(infoStatus, Points: 0);
+
+        var (keyStatus, employee) = await GetDataAsync(apiKey, "company/employees", "employees",
+            employees => ReadEmployee(employees, info.UserId));
+        if (employee is null) return new CompanyAddictionResult(keyStatus);
+
+        return employee is { IsListed: true, Addiction: null }
+            ? new CompanyAddictionResult(TornKeyStatus.AccessLevelTooLow)
+            : new CompanyAddictionResult(keyStatus, Points: employee.Addiction ?? 0);
+    }
+
     /// <summary>Requests one kind of data about the key's owner.</summary>
     /// <param name="apiKey">The owner's Torn API key.</param>
     /// <param name="selection">The name of the data, used in the address and as the response's property.</param>
     /// <param name="read">Reads the data, returning <see langword="null"/> if any of it is missing.</param>
     /// <returns>The data if Torn returned it, with the status of the key.</returns>
     /// <remarks>The key is sent in the <c>Authorization</c> header and is never logged.</remarks>
-    private async Task<(TornKeyStatus KeyStatus, T? Data)> GetUserDataAsync<T>(
-        string apiKey, string selection, Func<JsonElement, T?> read) where T : class
+    private Task<(TornKeyStatus KeyStatus, T? Data)> GetUserDataAsync<T>(
+        string apiKey, string selection, Func<JsonElement, T?> read) where T : class =>
+        GetDataAsync(apiKey, $"user/{selection}", selection, read);
+
+    /// <summary>Requests data from Torn with the user's key.</summary>
+    /// <param name="apiKey">The user's Torn API key.</param>
+    /// <param name="path">The address of the data, after the API's base address.</param>
+    /// <param name="property">The name of the response's property that holds the data.</param>
+    /// <param name="read">Reads the data, returning <see langword="null"/> if any of it is missing.</param>
+    /// <returns>The data if Torn returned it, with the status of the key.</returns>
+    /// <remarks>The key is sent in the <c>Authorization</c> header and is never logged.</remarks>
+    private async Task<(TornKeyStatus KeyStatus, T? Data)> GetDataAsync<T>(
+        string apiKey, string path, string property, Func<JsonElement, T?> read) where T : class
     {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"user/{selection}");
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("ApiKey", apiKey);
 
             using var response = await http.SendAsync(request);
@@ -48,7 +75,7 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
             var root = json.RootElement;
 
             if (!root.TryGetProperty("error", out var error) || !error.TryGetProperty("code", out var codeElement))
-                return root.TryGetProperty(selection, out var element) && read(element) is { } data
+                return root.TryGetProperty(property, out var element) && read(element) is { } data
                     ? (TornKeyStatus.Valid, data)
                     : (TornKeyStatus.Unavailable, null);
             var code = (TornApiErrorCode)codeElement.GetInt32();
@@ -62,16 +89,54 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
                 case TornApiErrorCode.KeyOwnerInFederalJail:
                     return (TornKeyStatus.Valid, null);
                 default:
-                    logger.LogWarning("Torn API returned error code {Code} while reading {Selection}",
-                        (int)code, selection);
+                    logger.LogWarning("Torn API returned error code {Code} while reading {Path}",
+                        (int)code, path);
                     return (TornKeyStatus.Unavailable, null);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
         {
-            logger.LogWarning("Could not read {Selection} from Torn: {ExceptionType}", selection, ex.GetType().Name);
+            logger.LogWarning("Could not read {Path} from Torn: {ExceptionType}", path, ex.GetType().Name);
             return (TornKeyStatus.Unavailable, null);
         }
+    }
+
+    /// <summary>Reads who the key belongs to, or returns <see langword="null"/> if that is missing.</summary>
+    private static KeyOwner? ReadKeyOwner(JsonElement info) =>
+        info.TryGetProperty("user", out var user) &&
+        user.TryGetProperty("id", out var id) &&
+        user.TryGetProperty("company_id", out var companyId)
+            ? new KeyOwner(
+                UserId: id.GetInt64(),
+                CompanyId: companyId.ValueKind == JsonValueKind.Null ? null : companyId.GetInt64())
+            : null;
+
+    /// <summary>
+    /// Finds one player among a company's employees and reads their addiction. Nothing about anyone else is read
+    /// beyond their ID.
+    /// </summary>
+    /// <returns><see langword="null"/> if the response isn't a list of employees.</returns>
+    private static Employee? ReadEmployee(JsonElement employees, long userId)
+    {
+        if (employees.ValueKind != JsonValueKind.Array) return null;
+
+        foreach (var employee in employees.EnumerateArray())
+        {
+            if (!employee.TryGetProperty("id", out var id) || id.GetInt64() != userId) continue;
+
+            // A key without enough access gets the list without anyone's effectiveness.
+            if (!employee.TryGetProperty("effectiveness", out var effectiveness))
+                return new Employee(IsListed: true);
+
+            // Torn counts addiction against effectiveness, so only its size matters here.
+            var points = effectiveness.TryGetProperty("addiction", out var addiction)
+                ? Math.Abs(addiction.GetInt32())
+                : 0;
+
+            return new Employee(IsListed: true, points);
+        }
+
+        return new Employee(IsListed: false);
     }
 
     /// <summary>Reads the cooldowns, or returns <see langword="null"/> if any are missing.</summary>
@@ -94,4 +159,10 @@ public sealed class TornClient(HttpClient http, ILogger<TornClient> logger) : IT
                 EnergyFullIn: TimeSpan.FromSeconds(energyFullTime.GetInt32()),
                 NerveFullIn: TimeSpan.FromSeconds(nerveFullTime.GetInt32()))
             : null;
+
+    /// <summary>The player a key belongs to, and the company they work for if they have one.</summary>
+    private sealed record KeyOwner(long UserId, long? CompanyId);
+
+    /// <summary>What a company's list of employees says about one player.</summary>
+    private sealed record Employee(bool IsListed, int? Addiction = null);
 }

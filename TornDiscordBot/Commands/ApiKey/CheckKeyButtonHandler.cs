@@ -18,6 +18,8 @@ public class CheckKeyButtonHandler(IKeyVerificationService keyVerification)
 
         var verification = await keyVerification.VerifyAsync(Context.User.Id);
 
-        await FollowupAsync(KeyVerificationReplyBuilder.Create(verification));
+        var reply = KeyVerificationReplyBuilder.Create(verification);
+
+        await ModifyResponseAsync(message => ReplyBuilder.Fill(message, reply));
     }
 }

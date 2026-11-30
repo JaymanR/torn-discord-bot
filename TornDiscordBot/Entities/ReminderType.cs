@@ -14,5 +14,8 @@ public enum ReminderType
     EnergyFull = 3,
 
     /// <summary>The reminder for when the nerve bar is full.</summary>
-    NerveFull = 4
+    NerveFull = 4,
+
+    /// <summary>The alert for when company addiction reaches the user's threshold.</summary>
+    CompanyAddiction = 5
 }

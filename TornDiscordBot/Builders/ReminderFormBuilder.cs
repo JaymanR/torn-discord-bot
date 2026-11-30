@@ -1,5 +1,7 @@
 using NetCord.Rest;
 using TornDiscordBot.Entities;
+using TornDiscordBot.Models;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Builders;
 
@@ -14,12 +16,27 @@ public static class ReminderFormBuilder
 
     public const string NotRegisteredReply = "Link your Torn API key with `/register` first, then run `/reminders`.";
 
-    public const string BlockedMessagesWarning =
-        "I couldn't send you a direct message. In this server's privacy settings, allow direct messages from " +
-        "server members. I'll keep trying once an hour when a reminder is due.";
+    public static readonly Warning BlockedMessagesWarning = new(
+        "I couldn't send you a direct message",
+        "In this server's privacy settings, allow direct messages from server members. I'll keep trying once an " +
+        "hour when a reminder is due.",
+        []);
 
-    public const string MissingBarsAccessWarning =
-        "Your API key can't read your energy or nerve bars. Create a Minimal Access key, then run `/register` again.";
+    public static readonly Warning RejectedKeyWarning = new(
+        "Your reminders won't arrive",
+        "Torn rejected your API key. If you paused it, unpause it and run `/verify-key`. If you deleted it, create " +
+        "a new one and run `/register`.",
+        [new MessageLink("Create a new key", TornUrls.CreateKey)]);
+
+    public static readonly Warning MissingBarsAccessWarning = new(
+        "Your API key can't read your energy or nerve bars",
+        "Create a Limited Access key, then run `/register` again.",
+        []);
+
+    public static readonly Warning MissingCompanyAccessWarning = new(
+        "Your API key can't read your company addiction",
+        "Create a key for this bot, or use a Limited Access key, then run `/register` again.",
+        [new MessageLink("Create a key for this bot", TornUrls.CreateKey)]);
 
     /// <summary>The reminders a user can pick from, in the order they are listed.</summary>
     private static readonly (ReminderType Type, string Label, string Description)[] Choices =
@@ -27,7 +44,8 @@ public static class ReminderFormBuilder
         (ReminderType.DrugCooldown, "Drug cooldown", "Messages you when your drug cooldown ends"),
         (ReminderType.BoosterCooldown, "Booster cooldown", "Messages you when your booster cooldown ends"),
         (ReminderType.EnergyFull, "Energy full", "Messages you when your energy is full"),
-        (ReminderType.NerveFull, "Nerve full", "Messages you when your nerve is full")
+        (ReminderType.NerveFull, "Nerve full", "Messages you when your nerve is full"),
+        (ReminderType.CompanyAddiction, "Company addiction", "Messages you when it reaches your threshold in /settings")
     ];
 
     /// <summary>Creates the form, with a checkbox for each reminder.</summary>

@@ -48,7 +48,9 @@ public class QuietHoursFormSubmissionModal(
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
         var notice = SettingsPanelBuilder.DescribeQuietHoursChange(before, after);
 
-        await RespondAsync(SettingsPanelBuilder.CreateUpdate(snooze, after, time.GetUtcNow(), notice));
+        var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
+
+        await RespondAsync(SettingsPanelBuilder.CreateUpdate(snooze, after, threshold, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the ticked days from the submitted form.</summary>

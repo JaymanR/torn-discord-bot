@@ -48,10 +48,10 @@
       <ol class="steps">
         <li id="create-key">
           <h2>Create a key for the bot</h2>
-          <p>Open <a href="https://www.torn.com/preferences.php#tab=api?step=addNewKey&amp;title=Torn%20Discord%20Bot&amp;user=bars,cooldowns">this link</a>. It takes you to Torn's API key form with the name <strong>Torn Discord Bot</strong> already filled in and access to your <strong>bars</strong> and <strong>cooldowns</strong> already selected. Those are the only two things the bot reads.</p>
+          <p>Open <a href="https://www.torn.com/preferences.php#tab=api?step=addNewKey&amp;user=bars,cooldowns&amp;title=Torn%20Discord%20Bot&amp;company=employees&amp;sensitiveData=1">this link</a>. It takes you to Torn's API key form with the name <strong>Torn Discord Bot</strong> already filled in and access to your <strong>bars</strong>, <strong>cooldowns</strong> and <strong>company employees</strong> already selected, with sensitive data included. The company data is used only for the <a href="reminders.html#addiction">company addiction alert</a>.</p>
           <p>Confirm the form on Torn, then copy the 16-character key it gives you.</p>
           <div class="callout ok">
-            <p><strong>Already have a key?</strong> A Minimal Access key works too.</p>
+            <p><strong>Already have a key?</strong> A Limited Access key works too.</p>
           </div>
         </li>
 
@@ -65,7 +65,7 @@
               <div style="height:0.75rem" aria-hidden="true"></div>
               <div class="dc-picker" aria-hidden="true">
                 <div class="title">Commands matching /</div>
-                <div class="row sel"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/register</span><span class="desc">Link your Torn API key so the bot can check your cooldowns, energy and nerve</span></div>
+                <div class="row sel"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/register</span><span class="desc">Link your Torn API key so the bot can check your cooldowns, bars and company addiction</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/reminders</span><span class="desc">Choose which reminders you get</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/verify-key</span><span class="desc">Check your saved Torn API key and resume your reminders</span></div>
                 <div class="row"><img class="av" src="assets/bot.svg" alt=""><span class="cmd">/forget</span><span class="desc">Delete your stored Torn API key</span></div>
@@ -86,7 +86,7 @@
                 <div class="dc-modal">
                   <div class="m-head">Link your Torn API key</div>
                   <div class="m-body">
-                    <div class="m-text"><a href="#paste" tabindex="-1">Create a key for this bot</a>, or paste a Minimal Access key.</div>
+                    <div class="m-text"><a href="#paste" tabindex="-1">Create a key for this bot</a>, or paste a Limited Access key.</div>
                     <div>
                       <span class="l">Torn API key</span>
                       <div class="field"><span class="placeholder">16 characters</span></div>
@@ -127,7 +127,7 @@
               <tbody>
                 <tr><td>That doesn't look like a Torn API key. Keys are 16 letters and numbers.</td><td>The text wasn't exactly 16 letters and numbers. Copy it again and check for extra characters.</td></tr>
                 <tr><td>Torn rejected that key. Check it's correct and enabled, then try again.</td><td>The key is mistyped, deleted, or paused on Torn.</td></tr>
-                <tr><td>That key doesn't have enough access to read cooldowns.</td><td>Use the link in step 1 to create a key for the bot, or a Minimal Access key.</td></tr>
+                <tr><td>That key doesn't have enough access to read cooldowns.</td><td>Use the link in step 1 to create a key for the bot, or a Limited Access key.</td></tr>
                 <tr><td>I couldn't reach Torn to check that key. Please try again in a moment.</td><td>Torn's API is busy or down. Nothing is wrong with your key.</td></tr>
               </tbody>
             </table>

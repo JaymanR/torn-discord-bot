@@ -52,7 +52,9 @@ public class QuietHoursButtonHandler(
 
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
 
+        var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
+
         await RespondAsync(SettingsPanelBuilder.CreateUpdate(
-            snooze, quiet, time.GetUtcNow(), "There are no quiet hours to clear."));
+            snooze, quiet, threshold, time.GetUtcNow(), "There are no quiet hours to clear."));
     }
 }

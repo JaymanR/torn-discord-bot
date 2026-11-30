@@ -36,7 +36,9 @@ public class SnoozeFormSubmissionModal(
         var quiet = await quietHours.GetAsync(Context.User.Id);
         var notice = SettingsPanelBuilder.DescribeSnoozeChange(before, after);
 
-        await RespondAsync(SettingsPanelBuilder.CreateUpdate(after, quiet, time.GetUtcNow(), notice));
+        var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
+
+        await RespondAsync(SettingsPanelBuilder.CreateUpdate(after, quiet, threshold, time.GetUtcNow(), notice));
     }
 
     /// <summary>Reads the number selected in one of the form's choices.</summary>
