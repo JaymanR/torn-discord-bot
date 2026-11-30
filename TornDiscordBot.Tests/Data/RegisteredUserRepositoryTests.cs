@@ -91,9 +91,13 @@ public sealed class RegisteredUserRepositoryTests : IAsyncLifetime
     {
         await _repository.SaveTornApiKeyAsync(User, Key);
 
-        var contents = Encoding.Latin1.GetString(await File.ReadAllBytesAsync(_databasePath));
+        var onDisk = await ReadDatabaseFilesAsync();
 
-        Assert.DoesNotContain(Key, contents);
+        await using var db = await _factory.CreateDbContextAsync();
+        var saved = Encoding.Latin1.GetString((await db.RegisteredUsers.SingleAsync()).EncryptedTornApiKey);
+
+        Assert.Contains(saved, onDisk, StringComparison.Ordinal);
+        Assert.DoesNotContain(Key, onDisk, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -211,6 +215,23 @@ public sealed class RegisteredUserRepositoryTests : IAsyncLifetime
     public async Task DeleteAsync_ReturnsFalse_WhenNothingStored()
     {
         Assert.False(await _repository.DeleteAsync(User));
+    }
+
+    /// <summary>
+    /// Reads the database file, and any write-ahead log or journal that SQLite has beside it, as one piece of text.
+    /// New data can still be only in the write-ahead log.
+    /// </summary>
+    private async Task<string> ReadDatabaseFilesAsync()
+    {
+        var contents = new StringBuilder();
+
+        foreach (var path in new[] { _databasePath, $"{_databasePath}-wal", $"{_databasePath}-journal" })
+        {
+            if (File.Exists(path))
+                contents.Append(Encoding.Latin1.GetString(await File.ReadAllBytesAsync(path)));
+        }
+
+        return contents.ToString();
     }
 
     private async Task<DateTimeOffset> GetCreatedAtAsync(ulong userId)
