@@ -34,7 +34,9 @@ public static class DailyReportReplyBuilder
             return CreatePrivateReply("The daily report is off. Turn it on in `/settings`.");
 
         if (report is not { PreviousSnapshot: { } previous, LatestSnapshot: { } latest })
-            return CreatePrivateReply("There's no report yet. The first one comes after the next 00:05 TCT.");
+            return CreatePrivateReply(
+                "There's no report yet. The first one comes after the next 00:05 TCT. " +
+                "`/stats` shows your numbers now.");
 
         return new InteractionMessageProperties
         {

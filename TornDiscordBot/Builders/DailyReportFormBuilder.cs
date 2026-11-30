@@ -2,7 +2,7 @@ using NetCord.Rest;
 
 namespace TornDiscordBot.Builders;
 
-/// <summary>Builds the form for choosing how much the daily report says.</summary>
+/// <summary>Builds the form for choosing how much the daily report and <c>/stats</c> say.</summary>
 public static class DailyReportFormBuilder
 {
     /// <summary>The ID Discord sends back when the user submits the form.</summary>
@@ -19,7 +19,7 @@ public static class DailyReportFormBuilder
         [
             new LabelProperties("Detailed report", new CheckboxProperties(DetailedId) { Default = isDetailed })
             {
-                Description = "Every stat that changed, instead of a short summary."
+                Description = "Every stat in the report and /stats, instead of a short summary."
             }
         ]
     };

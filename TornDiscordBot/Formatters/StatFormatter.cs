@@ -56,13 +56,20 @@ public static class StatFormatter
         return $"{sign}${(size / divisor).ToString(format, Culture)}{unit}";
     }
 
+    /// <summary>Writes an amount of money to the dollar, such as "$1,250,000,000".</summary>
+    public static string FullMoney(long amount) =>
+        $"{(amount < 0 ? "-" : "")}${Math.Abs((decimal)amount).ToString("N0", Culture)}";
+
     /// <summary>Writes a change in money with its sign.</summary>
     public static string SignedMoney(long change) => change > 0 ? $"+{Money(change)}" : Money(change);
 
-    /// <summary>Writes a length of time in hours and minutes, such as "3h 20m".</summary>
-    public static string Duration(TimeSpan duration) => duration.TotalHours >= 1
-        ? $"{(int)duration.TotalHours}h {duration.Minutes}m"
-        : $"{duration.Minutes}m";
+    /// <summary>Writes a length of time by its two largest units, such as "52d 4h" or "3h 20m".</summary>
+    public static string Duration(TimeSpan duration) => duration switch
+    {
+        { TotalDays: >= 1 } => $"{Number(duration.Days)}d {duration.Hours}h",
+        { TotalHours: >= 1 } => $"{duration.Hours}h {duration.Minutes}m",
+        _ => $"{duration.Minutes}m"
+    };
 
     /// <summary>Writes a moment as Discord's timestamp, which shows its date and time on the reader's clock.</summary>
     public static string ToDiscordTime(DateTimeOffset time) => $"<t:{time.ToUnixTimeSeconds()}:f>";

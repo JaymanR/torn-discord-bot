@@ -28,9 +28,10 @@ members.
 | `/verify-key` | Checks your saved key and, if it works, resumes your reminders. |
 | `/settings` | Shows your settings, where you can change [snooze](#snooze), [quiet hours](#quiet-hours) and the [addiction threshold](#company-addiction), and turn the [daily report](#daily-report) on or off. You need to register first. |
 | `/daily-report` | Shows your latest [daily report](#daily-report) again, for everyone in the channel to see. |
+| `/stats` | Shows your [stats](#stats) as Torn reports them now, for everyone in the channel to see. You need to register first. |
 | `/forget` | Deletes your stored API key, your settings and your saved stats. |
 
-The bot's replies to these commands are visible only to you, apart from a report shown by `/daily-report`.
+The bot's replies to these commands are visible only to you, apart from what `/daily-report` and `/stats` show.
 
 ## Reminders
 
@@ -168,6 +169,18 @@ Anything that didn't change is left out, apart from networth and any company add
 - Company addiction is left out if you're not in a company and have none to show, or Torn doesn't send it.
 - The key needs your personal stats with sensitive data, or Limited Access. A key made for the bot before the daily
   report existed doesn't have them, so create a new one and run `/register`.
+
+## Stats
+
+`/stats` shows your numbers as Torn reports them at that moment, without displaying the daily chnages. It covers the same things as the
+[daily report](#daily-report) and follows the same choice between the summary and **Detailed report**.
+
+- The reply stays in the channel. Battle stats, work stats, stock profit, company addiction and the networth
+  breakdown are only included when you use it in a direct message with the bot.
+- Nothing is saved, and it doesn't change what the next daily report counts from.
+- It works with the daily report off, using the version you chose last. If you never chose, you get the summary.
+  **Change detail** is only in `/settings` while the report is on.
+- Your key needs the same access as for the daily report.
 
 ## Your API key
 

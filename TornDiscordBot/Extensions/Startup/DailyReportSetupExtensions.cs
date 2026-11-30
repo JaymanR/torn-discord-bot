@@ -6,6 +6,7 @@ using NetCord.Hosting.Services.ComponentInteractions;
 using NetCord.Services.ComponentInteractions;
 using TornDiscordBot.Commands.DailyReports;
 using TornDiscordBot.Commands.Settings;
+using TornDiscordBot.Commands.Stats;
 using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Services.DailyReports;
@@ -32,10 +33,13 @@ public static class DailyReportSetupExtensions
 
     extension(IHost host)
     {
-        /// <summary>Adds the daily report command, and the settings panel buttons and form about it.</summary>
+        /// <summary>
+        /// Adds the daily report and stats commands, and the settings panel buttons and form about them.
+        /// </summary>
         public void MapDailyReportModules()
         {
             host.AddApplicationCommandModule<DailyReportCommands>();
+            host.AddApplicationCommandModule<StatsCommands>();
             host.AddComponentInteractionModule<ButtonInteractionContext, DailyReportButtonHandler>();
             host.AddComponentInteractionModule<ModalInteractionContext, DailyReportFormSubmissionModal>();
         }

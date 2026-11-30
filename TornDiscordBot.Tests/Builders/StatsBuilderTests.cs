@@ -1,0 +1,184 @@
+using NetCord;
+using NetCord.Rest;
+using TornDiscordBot.Builders;
+using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.Torn;
+
+namespace TornDiscordBot.Tests.Builders;
+
+/// <summary>Tests for the replies showing a player's stats as they are now.</summary>
+public sealed class StatsBuilderTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Summary_ShowsTheNumbersAsTheyAre()
+    {
+        var texts = Write(new()
+        {
+            [PersonalStats.Networth] = 1_250_000_000,
+            [PersonalStats.BattleStats] = 6_048_000,
+            [PersonalStats.Strength] = 2_000_000,
+            [PersonalStats.Offenses] = 1064,
+            [PersonalStats.AttacksWon] = 512,
+            [PersonalStats.AttacksLost] = 30,
+            [PersonalStats.DefendsWon] = 40,
+            [PersonalStats.DefendsLost] = 0,
+            [PersonalStats.Xanax] = 313,
+            [PersonalStats.EnergyRefills] = 80,
+            [PersonalStats.NerveRefills] = 1,
+            [PersonalStats.CompanyAddiction] = 15,
+            [PersonalStats.Overdoses] = 4
+        });
+
+        Assert.Equal(
+            [
+                $"## Stats\n-# <t:{Now.ToUnixTimeSeconds()}:f>",
+                "💰 Networth **$1,250,000,000**\n" +
+                "💪 Battle stats **6,048,000**\n" +
+                "🔫 Crimes **1,064**\n" +
+                "⚔️ Attacks: 512 won · 30 lost\n" +
+                "🛡️ Defends: 40 won · 0 lost\n" +
+                "💊 313 Xanax · 80 energy refills · 1 nerve refill\n" +
+                "🚑 Company addiction 15 · Overdoses 4"
+            ],
+            texts);
+    }
+
+    [Fact]
+    public void Detail_ShowsEveryStatUnderHeadings_LeavingOutEmptyPartsOfAGroup()
+    {
+        var texts = Write(
+            new()
+            {
+                [PersonalStats.Networth] = 5_000,
+                ["networth.wallet"] = 6_000,
+                ["networth.bank"] = 0,
+                ["networth.loans"] = -1_000,
+                [PersonalStats.BattleStats] = 10,
+                [PersonalStats.Strength] = 10,
+                [PersonalStats.Offenses] = 12,
+                ["crimes.offenses.theft"] = 12,
+                ["crimes.offenses.fraud"] = 0,
+                ["crimes.skills.arson"] = 3,
+                [PersonalStats.TimePlayed] = 4_509_000,
+                [PersonalStats.BountiesCollected] = 2,
+                [PersonalStats.BountyRewards] = 750_000,
+                [PersonalStats.RacesEntered] = 50,
+                [PersonalStats.RacesWon] = 20,
+                [PersonalStats.TimesJailed] = 5
+            },
+            isDetailed: true);
+
+        Assert.Equal(
+            [
+                "**💰 Money**\nNetworth **$5,000**\nWallet $6,000 · Loans -$1,000",
+                "**💪 Training**\nBattle stats **10**\nStrength 10",
+                "**🔫 Crimes**\nCrimes **12**\nBy kind: Theft 12\nSkills: Arson 3",
+                "**🎯 Activity**\nTime played 52d 4h\nBounties collected 2 ($750,000) · Races 20 won of 50",
+                "**🚑 Mishaps**\nJailed 5"
+            ],
+            texts.Skip(1));
+    }
+
+    [Fact]
+    public void Crimes_AreCountedForAPlayerOnTheOriginalCrimes()
+    {
+        var texts = Write(new() { [PersonalStats.BattleStats] = 1, [PersonalStats.OriginalCrimes] = 7 });
+
+        Assert.Contains("🔫 Crimes **7**", texts[1]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PrivateStats_AreLeftOutAnywhereButADirectMessage(bool isDetailed)
+    {
+        var stats = PersonalStats.All.Append(PersonalStats.CompanyAddiction).ToDictionary(stat => stat, _ => 5L);
+
+        var components = Create(stats, isDetailed, includePrivate: false);
+
+        var texts = GetTexts(Assert.Single(components));
+        var all = string.Join("\n", texts);
+        Assert.Contains("Networth", all);
+        foreach (var hidden in new[] { "Battle stats", "Strength", "Work stats", "addiction", "Wallet", "Stock" })
+            Assert.DoesNotContain(hidden, all);
+        Assert.StartsWith("-# Private stats are left out here.", texts[^1]);
+    }
+
+    [Fact]
+    public void ADirectMessage_WarnsWhenTheKeyCannotReadPrivateStats()
+    {
+        var components = Create(new() { [PersonalStats.Networth] = 1 });
+
+        Assert.Equal(2, components.Count);
+        Assert.Contains(WarningBuilder.MissingStatsAccess.Title, GetTexts(components[1])[0]);
+    }
+
+    [Fact]
+    public void AServerReply_DoesNotWarnAboutPrivateStats()
+    {
+        var components = Create(new() { [PersonalStats.Networth] = 1 }, includePrivate: false);
+
+        Assert.Single(components);
+    }
+
+    [Fact]
+    public void EveryStatAtOnce_FitsInOneMessage()
+    {
+        // Counts are 32-bit numbers in Torn's responses, while amounts of money can be far larger.
+        var stats = PersonalStats.All.Append(PersonalStats.CompanyAddiction)
+            .ToDictionary(stat => stat, stat => stat.StartsWith("networth.") ? 999_999_999_999_999L : int.MaxValue);
+
+        var components = Create(stats, isDetailed: true);
+
+        // Discord allows 4,000 characters of text in a message made of components.
+        Assert.InRange(GetTexts(Assert.Single(components)).Sum(text => text.Length), 1, 4000);
+    }
+
+    [Theory]
+    [InlineData(TornKeyStatus.Invalid)]
+    [InlineData(TornKeyStatus.Unavailable)]
+    [InlineData(TornKeyStatus.Valid)]
+    public void Create_SaysWhenTornSendsNoStats(TornKeyStatus status)
+    {
+        var components = StatsBuilder.Create(
+            new PersonalStatsResult(status), Now, isDetailed: false, includePrivate: true);
+
+        var text = Assert.IsType<TextDisplayProperties>(Assert.Single(components));
+        Assert.Equal(StatsBuilder.UnavailableReply, text.Content);
+    }
+
+    [Fact]
+    public void Create_WarnsWhenTheKeyCannotReadAnyStats()
+    {
+        var components = StatsBuilder.Create(
+            new PersonalStatsResult(TornKeyStatus.AccessLevelTooLow), Now, isDetailed: false, includePrivate: false);
+
+        Assert.Contains(WarningBuilder.MissingStatsAccess.Title, GetTexts(Assert.Single(components))[0]);
+    }
+
+    [Fact]
+    public void NotRegisteredReply_IsPrivate()
+    {
+        var reply = StatsBuilder.CreateNotRegisteredReply();
+
+        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
+        Assert.Contains("/register", reply.Content);
+    }
+
+    /// <summary>Creates a reply in a direct message and gets the pieces of text about the stats, in order.</summary>
+    private static List<string> Write(Dictionary<string, long> stats, bool isDetailed = false) =>
+        GetTexts(Create(stats, isDetailed)[0]);
+
+    /// <summary>Creates the reply for stats that Torn sent.</summary>
+    private static IReadOnlyList<IMessageComponentProperties> Create(
+        Dictionary<string, long> stats, bool isDetailed = false, bool includePrivate = true) =>
+        StatsBuilder.Create(
+            new PersonalStatsResult(TornKeyStatus.Valid, stats), Now, isDetailed, includePrivate);
+
+    /// <summary>Gets a box's pieces of text, in order.</summary>
+    private static List<string> GetTexts(IMessageComponentProperties box) =>
+        Assert.IsType<ComponentContainerProperties>(box)
+            .Components!.OfType<TextDisplayProperties>().Select(text => text.Content).ToList();
+}
