@@ -88,7 +88,8 @@ public static class StatsBuilder
             contents.Add(new TextDisplayProperties(
                 "-# Private stats are left out here. Use `/stats` in a direct message with me to see them."));
 
-        contents.Add(new ActionRowProperties([CreateSwitchButton(userId, isDetailed)]));
+        contents.Add(ReplyBuilder.CreateViewSwitch(
+            isDetailed, $"{ShowDetailsButtonId}:{userId}", $"{ShowSummaryButtonId}:{userId}"));
 
         List<IMessageComponentProperties> components = [new ComponentContainerProperties(contents)];
 
@@ -97,16 +98,6 @@ public static class StatsBuilder
                 new Reply(Text: null, [WarningBuilder.MissingStatsAccess])));
 
         return components;
-    }
-
-    /// <summary>Creates the button that switches from the version shown to the other one.</summary>
-    private static ButtonProperties CreateSwitchButton(ulong userId, bool isDetailed)
-    {
-        var (id, label) = isDetailed
-            ? (ShowSummaryButtonId, "Show summary")
-            : (ShowDetailsButtonId, "Show details");
-
-        return new ButtonProperties($"{id}:{userId}", label, ButtonStyle.Secondary);
     }
 
     /// <summary>

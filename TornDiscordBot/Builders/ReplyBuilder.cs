@@ -61,6 +61,19 @@ public static class ReplyBuilder
         return parts;
     }
 
+    /// <summary>Creates the button under a reply that switches from the version shown to the other one.</summary>
+    /// <param name="isDetailed">Whether the reply shows the detail rather than the summary.</param>
+    /// <param name="showDetailsId">What Discord sends back when the button that shows the detail is pressed.</param>
+    /// <param name="showSummaryId">What Discord sends back when the button that shows the summary is pressed.</param>
+    public static ActionRowProperties CreateViewSwitch(bool isDetailed, string showDetailsId, string showSummaryId)
+    {
+        var (id, label) = isDetailed
+            ? (showSummaryId, "Show summary")
+            : (showDetailsId, "Show details");
+
+        return [new ButtonProperties(id, label, ButtonStyle.Secondary)];
+    }
+
     /// <summary>Creates the box for a warning, with a row of buttons if it has any links.</summary>
     private static ComponentContainerProperties CreateWarningBox(Warning warning)
     {
