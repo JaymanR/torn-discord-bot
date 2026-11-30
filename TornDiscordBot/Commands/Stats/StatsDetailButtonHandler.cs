@@ -35,17 +35,16 @@ public class StatsDetailButtonHandler(IRegisteredUserRepository users, ITornClie
             return;
         }
 
+        await RespondAsync(InteractionCallback.DeferredModifyMessage);
+
         var apiKey = await users.GetTornApiKeyAsync(ownerId);
         if (apiKey is null)
         {
-            await RespondAsync(InteractionCallback.Message(StatsBuilder.CreateNotRegisteredReply()));
+            await FollowupAsync(StatsBuilder.CreateNotRegisteredReply());
             return;
         }
 
         await users.SaveStatsDetailedAsync(ownerId, isDetailed);
-
-        // Asking Torn can take longer than Discord waits for a response.
-        await RespondAsync(InteractionCallback.DeferredModifyMessage);
 
         var result = await torn.GetStatsWithAddictionAsync(apiKey);
         var isDirectMessage = Context.Interaction.Context == InteractionContextType.BotDMChannel;
