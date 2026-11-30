@@ -14,6 +14,9 @@ public static class StatTableFormatter
     /// <summary>The widest a table is made where that can be helped, so that it's likely to fit a phone.</summary>
     private const int WidestLine = 33;
 
+    /// <summary>What a comparison shows where it has no value.</summary>
+    private const string Dash = "-";
+
     /// <summary>Creates a stat's row, if there's a value for it.</summary>
     /// <param name="label">The name of the stat.</param>
     /// <param name="value">The stat's value in words.</param>
@@ -29,6 +32,43 @@ public static class StatTableFormatter
         var written = rows.OfType<StatRow>().ToList();
 
         return written.Count > 0 ? new StatRow(heading, Rows: written) : null;
+    }
+
+    /// <summary>
+    /// Writes a table of what each stat was, what it is now and how much it changed, under headings for the three, with
+    /// a dash wherever there's nothing to say. Each column is lined up on the right, and any room left within the
+    /// widest line goes between the columns.
+    /// </summary>
+    /// <param name="rows">The stats in order. Any rows that are <see langword="null"/> are left out.</param>
+    /// <returns>The table, or <see langword="null"/> if there are no rows.</returns>
+    public static string? ComparisonTable(IReadOnlyList<ComparedStatRow?> rows)
+    {
+        var stats = rows.OfType<ComparedStatRow>().ToList();
+        if (stats.Count == 0) return null;
+
+        List<(string Label, string Then, string Now, string Change)> lines =
+        [
+            ("", "Then", "Now", "Change"),
+            .. stats.Select(stat => (stat.Label, stat.Then ?? Dash, stat.Now, stat.Change ?? Dash))
+        ];
+
+        // A long name can run into the room that a short earlier value leaves, so the two are measured together.
+        var thenEnd = lines.Max(line => line.Label.Length + 1 + line.Then.Length);
+        var nowWidth = lines.Max(line => line.Now.Length);
+        var changeWidth = lines.Max(line => line.Change.Length);
+
+        // Each column is at least a space from the one before it, and two where there's room.
+        var room = WidestLine - (thenEnd + 1 + nowWidth + 1 + changeWidth);
+        if (room >= 1) thenEnd++;
+        var nowGap = new string(' ', room >= 2 ? 2 : 1);
+        var changeGap = new string(' ', room >= 3 ? 2 : 1);
+
+        var written = lines.Select(line =>
+            line.Label + line.Then.PadLeft(thenEnd - line.Label.Length) +
+            nowGap + line.Now.PadLeft(nowWidth) +
+            changeGap + line.Change.PadLeft(changeWidth));
+
+        return CodeBlock(written);
     }
 
     /// <summary>
@@ -113,10 +153,12 @@ public static class StatTableFormatter
             return $"{stat.Label}{Gap}{stat.Value!.PadLeft(room)} {stat.Note}".TrimEnd();
         });
 
-        var block = $"```\n{string.Join("\n", lines)}\n```";
+        var block = CodeBlock(lines);
 
         return table.Heading is null ? block : $"**{table.Heading}**\n{block}";
     }
+
+    private static string CodeBlock(IEnumerable<string> lines) => $"```\n{string.Join("\n", lines)}\n```";
 
     /// <summary>Rows that are written as one code block, with the heading above it if they have one.</summary>
     private sealed record StatTable(string? Heading, IReadOnlyList<StatRow> Stats);

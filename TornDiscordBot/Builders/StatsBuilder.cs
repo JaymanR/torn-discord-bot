@@ -3,6 +3,7 @@ using NetCord.Rest;
 using TornDiscordBot.Models;
 using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.DailyReports;
+using TornDiscordBot.Models.Stats;
 using TornDiscordBot.Models.Torn;
 using static TornDiscordBot.Formatters.StatFormatter;
 using static TornDiscordBot.Formatters.StatTableFormatter;
@@ -23,6 +24,25 @@ public static class StatsBuilder
     /// the user who ran the command.
     /// </summary>
     public const string ShowSummaryButtonId = "stats-show-summary";
+
+    /// <summary>
+    /// The start of the ID Discord sends back when something is picked from the menu of times to compare with. The rest
+    /// names the user who ran the command.
+    /// </summary>
+    public const string CompareMenuId = "stats-compare";
+
+    /// <summary>The menu's value for showing the current stats without comparing them.</summary>
+    private const string NoComparisonValue = "none";
+
+    /// <summary>What can be compared with, in the order the menu lists them.</summary>
+    private static readonly IReadOnlyList<(StatsPeriod Period, string Label)> Periods =
+    [
+        (StatsPeriod.Day, "Compare with 1 day ago"),
+        (StatsPeriod.Week, "Compare with 1 week ago"),
+        (StatsPeriod.Month, "Compare with 1 month ago"),
+        (StatsPeriod.ThreeMonths, "Compare with 3 months ago"),
+        (StatsPeriod.Year, "Compare with 1 year ago")
+    ];
 
     /// <summary>What's said when Torn didn't send any stats, unless the key's access is the reason.</summary>
     public const string UnavailableReply =
@@ -45,8 +65,52 @@ public static class StatsBuilder
     };
 
     /// <summary>
+    /// Creates a private reply saying why the current stats couldn't be compared with earlier ones.
+    /// </summary>
+    /// <param name="tornKeyStatus">What asking Torn for the earlier stats showed about the key.</param>
+    public static InteractionMessageProperties CreateNoComparisonReply(TornKeyStatus tornKeyStatus) =>
+        tornKeyStatus switch
+        {
+            TornKeyStatus.AccessLevelTooLow => new InteractionMessageProperties
+            {
+                Components = ReplyBuilder.CreateComponents(
+                    new Reply(Text: null, [WarningBuilder.MissingStatsAccess])),
+                Flags = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2
+            },
+            TornKeyStatus.Valid => new InteractionMessageProperties
+            {
+                Content = "Torn didn't send any of your stats from then. Try a more recent time.",
+                Flags = MessageFlags.Ephemeral
+            },
+            _ => new InteractionMessageProperties
+            {
+                Content = "I couldn't get your earlier stats from Torn. Try again in a moment.",
+                Flags = MessageFlags.Ephemeral
+            }
+        };
+
+    /// <summary>Reads what was picked from the menu of times to compare with.</summary>
+    /// <param name="value">The value of the option that was picked.</param>
+    /// <returns>How far back to compare with, or <see langword="null"/> for no comparison.</returns>
+    public static StatsPeriod? ReadPeriod(string value) =>
+        Enum.TryParse<StatsPeriod>(value, out var period) ? period : null;
+
+    /// <summary>Gets the stats whose earlier values are needed to compare a summary of the current ones.</summary>
+    /// <param name="current">The stats Torn reports now.</param>
+    /// <param name="includePrivate">
+    /// Whether the reply includes battle stats and the other <see cref="PersonalStats.Private"/> stats.
+    /// </param>
+    public static IReadOnlyList<string> GetComparedStats(
+        IReadOnlyDictionary<string, long> current, bool includePrivate) =>
+    [
+        .. PersonalStats.HistoryNames.Keys.Where(stat =>
+            current.ContainsKey(stat) && (includePrivate || !PersonalStats.Private.Contains(stat)))
+    ];
+
+    /// <summary>
     /// Creates the contents of the reply: either a short summary in one table or every stat in tables under headings,
-    /// with a button that switches to the other. If Torn sent no stats, it says what's wrong instead.
+    /// with a button that switches to the other. The summary also has a menu for comparing it with an earlier time. If
+    /// Torn sent no stats, it says what's wrong instead.
     /// </summary>
     /// <param name="result">What Torn said when asked for the stats.</param>
     /// <param name="userId">The user who ran the command, and so can use the button.</param>
@@ -55,8 +119,12 @@ public static class StatsBuilder
     /// <param name="includePrivate">
     /// Whether to include battle stats and the other <see cref="PersonalStats.Private"/> stats.
     /// </param>
+    /// <param name="comparison">
+    /// The earlier stats to compare the summary with, if any. The detailed version ignores them.
+    /// </param>
     public static IReadOnlyList<IMessageComponentProperties> Create(
-        PersonalStatsResult result, ulong userId, DateTimeOffset now, bool isDetailed, bool includePrivate)
+        PersonalStatsResult result, ulong userId, DateTimeOffset now, bool isDetailed, bool includePrivate,
+        StatsComparison? comparison = null)
     {
         if (result.Stats is null)
             return ReplyBuilder.CreateComponents(result.TornKeyStatus == TornKeyStatus.AccessLevelTooLow
@@ -76,17 +144,27 @@ public static class StatsBuilder
                 ("Combat", DescribeCombat(stats)),
                 ("Activity", DescribeActivity(stats)),
                 ("Mishaps", DescribeMishaps(stats)))
-            : Tables((null, DescribeSummary(stats)));
+            : comparison is null
+                ? Tables((null, DescribeSummary(stats)))
+                : [(null, [ComparisonTable(DescribeComparison(stats, comparison.Earlier))])];
+
+        var heading = $"## Stats\n-# {ToDiscordTime(now)}";
+
+        if (!isDetailed && comparison is not null)
+            heading += $"\n-# Changes since {ToDiscordTime(comparison.Earlier.TakenAt)}";
 
         List<IComponentContainerComponentProperties> contents =
         [
-            new TextDisplayProperties($"## Stats\n-# {ToDiscordTime(now)}"),
+            new TextDisplayProperties(heading),
             .. ReplyBuilder.CreateSections(sections)
         ];
 
         if (!includePrivate)
             contents.Add(new TextDisplayProperties(
                 "-# Private stats are left out here. Use `/stats` in a direct message with me to see them."));
+
+        if (!isDetailed)
+            contents.Add(CreateCompareMenu(userId, comparison?.Period));
 
         contents.Add(ReplyBuilder.CreateViewSwitch(
             isDetailed, $"{ShowDetailsButtonId}:{userId}", $"{ShowSummaryButtonId}:{userId}"));
@@ -99,6 +177,20 @@ public static class StatsBuilder
 
         return components;
     }
+
+    /// <summary>Creates the menu for picking what to compare the summary with, showing the current choice.</summary>
+    private static StringMenuProperties CreateCompareMenu(ulong userId, StatsPeriod? selected) =>
+        new($"{CompareMenuId}:{userId}",
+        [
+            new StringMenuSelectOptionProperties("Current", NoComparisonValue)
+            {
+                Default = selected is null
+            },
+            .. Periods.Select(option => new StringMenuSelectOptionProperties(option.Label, option.Period.ToString())
+            {
+                Default = option.Period == selected
+            })
+        ]);
 
     /// <summary>
     /// Gets the summary's rows, for what's most worth knowing: networth, battle stats, crimes, fights, what was used to
@@ -120,6 +212,46 @@ public static class StatsBuilder
         DescribeCompanyAddiction(stats),
         DescribeOverdoses(stats)
     ];
+
+    /// <summary>
+    /// Gets the summary's rows for comparing with earlier stats: what each was, what it is now and the percentage it
+    /// changed by. Names and large amounts are shortened to leave room for the columns.
+    /// </summary>
+    private static IReadOnlyList<ComparedStatRow?> DescribeComparison(StatsSnapshot stats, StatsSnapshot earlier)
+    {
+        var crimes = stats.Get(PersonalStats.Offenses) is null
+            ? PersonalStats.OriginalCrimes
+            : PersonalStats.Offenses;
+
+        return
+        [
+            Compare("Networth", PersonalStats.Networth, Money),
+            Compare("Battle", PersonalStats.BattleStats),
+            Compare("Crimes", crimes),
+            Compare("Atk won", PersonalStats.AttacksWon),
+            Compare("Atk lost", PersonalStats.AttacksLost),
+            Compare("Assists", PersonalStats.AttackAssists),
+            Compare("Def won", PersonalStats.DefendsWon),
+            Compare("Def lost", PersonalStats.DefendsLost),
+            Compare("Xanax", PersonalStats.Xanax),
+            Compare("E refills", PersonalStats.EnergyRefills),
+            Compare("N refills", PersonalStats.NerveRefills),
+            Compare("Addiction", PersonalStats.CompanyAddiction), // Torn keeps no earlier values of it
+            Compare("Overdoses", PersonalStats.Overdoses)
+        ];
+
+        // Gets a stat's row, if Torn sent it now.
+        ComparedStatRow? Compare(string label, string stat, Func<long, string>? write = null)
+        {
+            if (stats.Get(stat) is not { } now) return null;
+
+            write ??= ShortNumber;
+
+            return earlier.Get(stat) is { } before
+                ? new ComparedStatRow(label, write(now), write(before), ShortPercent(now - before, before))
+                : new ComparedStatRow(label, write(now));
+        }
+    }
 
     /// <summary>Gets the rows about networth and money made.</summary>
     private static IReadOnlyList<StatRow?> DescribeMoney(StatsSnapshot stats) =>

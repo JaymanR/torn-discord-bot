@@ -389,6 +389,10 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
             return Task.FromResult(new PersonalStatsResult(TornKeyStatus.Valid, stats));
         }
 
+        public Task<PersonalStatsHistoryResult> GetPersonalStatsAtDateAsync(
+            string apiKey, DateTimeOffset date, IReadOnlyCollection<string> stats) =>
+            throw new NotSupportedException();
+
         public Task<TornKeyStatus> ValidateKeyAsync(string apiKey) => throw Unused();
 
         public Task<CooldownsResult> GetCooldownsAsync(string apiKey) => throw Unused();

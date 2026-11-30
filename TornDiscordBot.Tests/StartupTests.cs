@@ -104,7 +104,8 @@ public sealed class StartupTests : IDisposable
             .AddDiscordGateway()
             .AddApplicationCommands()
             .AddComponentInteractions<ModalInteraction, ModalInteractionContext>()
-            .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>();
+            .AddComponentInteractions<ButtonInteraction, ButtonInteractionContext>()
+            .AddComponentInteractions<StringMenuInteraction, StringMenuInteractionContext>();
         using var host = builder.Build();
 
         host.MapRegistrationModules();

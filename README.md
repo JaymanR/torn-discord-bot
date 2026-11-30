@@ -174,12 +174,18 @@ Anything that didn't change is left out, apart from networth and any company add
 
 ## Stats
 
-`/stats` shows your numbers as Torn reports them at that moment, without displaying the daily changes. It covers the
-same things as the [daily report](#daily-report).
+`/stats` shows your numbers as Torn reports them at that moment, with changes only when you ask to compare. It covers
+the same things as the [daily report](#daily-report).
 
 - You get the summary the first time. Press **Show details** under it for every stat, and **Show summary** to go
   back. The next `/stats` uses the one you chose last.
-- Only the person who ran the command can use the button, and each press reads the stats from Torn again.
+- Pick a time from the menu under the summary to compare with 1 day, 1 week, 1 month, 3 months or 1 year ago. The
+  table then shows what each stat was, what it is now and the percentage it changed by, with shorter names and large
+  amounts shortened. **Current** goes back to the plain summary.
+- The earlier numbers come from Torn, which keeps them by day, so the reply says which date it compared with. A stat
+  Torn has no earlier value for shows a dash instead, as company addiction always does.
+- The detailed version has no comparison. Switching versions goes back to current numbers.
+- Only the person who ran the command can use the button and menu, and each use reads the stats from Torn again.
 - The reply stays in the channel. Battle stats, work stats, stock profit, company addiction and the networth
   breakdown are only included when you use it in a direct message with the bot.
 - Your stats aren't saved, and it doesn't change what the next daily report counts from.

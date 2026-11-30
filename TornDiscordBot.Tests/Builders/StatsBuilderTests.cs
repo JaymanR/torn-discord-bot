@@ -2,6 +2,8 @@ using NetCord;
 using NetCord.Rest;
 using TornDiscordBot.Builders;
 using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.DailyReports;
+using TornDiscordBot.Models.Stats;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Tests.Builders;
@@ -216,6 +218,184 @@ public sealed class StatsBuilderTests
     }
 
     [Fact]
+    public void Summary_HasAMenuForPickingWhatToCompareWith_NamingWhoRanTheCommand()
+    {
+        var menu = GetMenu(Create(new() { [PersonalStats.Networth] = 1 }));
+
+        Assert.NotNull(menu);
+        Assert.Equal("stats-compare:42", menu.CustomId);
+        Assert.Equal(
+            [
+                "Current", "Compare with 1 day ago", "Compare with 1 week ago",
+                "Compare with 1 month ago", "Compare with 3 months ago", "Compare with 1 year ago"
+            ],
+            menu.Options.Select(option => option.Label));
+        Assert.Equal(
+            [null, StatsPeriod.Day, StatsPeriod.Week, StatsPeriod.Month, StatsPeriod.ThreeMonths, StatsPeriod.Year],
+            menu.Options.Select(option => StatsBuilder.ReadPeriod(option.Value)));
+        Assert.Equal("Current", Assert.Single(menu.Options, option => option.Default).Label);
+    }
+
+    [Fact]
+    public void Detail_HasNoMenu_AndIgnoresAComparison()
+    {
+        var stats = new Dictionary<string, long> { [PersonalStats.Networth] = 5_000_000 };
+        var components = Create(stats, isDetailed: true, comparison: Compare(new() { [PersonalStats.Networth] = 1 }));
+
+        Assert.Null(GetMenu(components));
+        var texts = GetTexts(components[0]);
+        Assert.DoesNotContain("Changes since", texts[0]);
+        Assert.DoesNotContain("Then", texts[1]);
+        Assert.Contains("Networth: $5,000,000", texts[1]);
+        Assert.DoesNotContain("+", texts[1]);
+    }
+
+    [Fact]
+    public void Comparison_ShowsWhatEachStatWas_WhatItIs_AndThePercentageItChangedBy()
+    {
+        var earlier = Now.AddDays(-7);
+        var components = Create(
+            new()
+            {
+                [PersonalStats.Networth] = 12_482_113_000,
+                [PersonalStats.BattleStats] = 1_214_556_000,
+                [PersonalStats.Offenses] = 41_220,
+                [PersonalStats.AttacksWon] = 4512,
+                [PersonalStats.AttacksLost] = 301,
+                [PersonalStats.Xanax] = 388,
+                [PersonalStats.CompanyAddiction] = 12,
+                [PersonalStats.Overdoses] = 9
+            },
+            comparison: Compare(
+                new()
+                {
+                    [PersonalStats.Networth] = 12_800_000_000,
+                    [PersonalStats.BattleStats] = 1_166_345_670,
+                    [PersonalStats.Offenses] = 40_580,
+                    [PersonalStats.AttacksWon] = 4400,
+                    [PersonalStats.AttacksLost] = 301,
+                    [PersonalStats.Xanax] = 374
+                },
+                earlier));
+
+        Assert.Equal(
+            [
+                $"## Stats\n-# <t:{Now.ToUnixTimeSeconds()}:f>\n-# Changes since <t:{earlier.ToUnixTimeSeconds()}:f>",
+                // Torn keeps no history of addiction, and sent none for overdoses.
+                """
+                ```
+                            Then      Now  Change
+                Networth  $12.8b  $12.48b  -2.48%
+                Battle     1.17b    1.21b  +4.13%
+                Crimes    40,580   41,220  +1.58%
+                Atk won    4,400    4,512  +2.55%
+                Atk lost     301      301      0%
+                Xanax        374      388  +3.74%
+                Addiction      -       12       -
+                Overdoses      -        9       -
+                ```
+                """.ReplaceLineEndings("\n")
+            ],
+            Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components
+                .OfType<TextDisplayProperties>()
+                .Select(text => text.Content));
+        Assert.Equal("Compare with 1 week ago", Assert.Single(GetMenu(components)!.Options, o => o.Default).Label);
+    }
+
+    [Theory]
+    [InlineData(100, 100, "0%")]
+    [InlineData(100_001, 100_000, "+0%")]
+    [InlineData(1099, 1000, "+9.9%")]
+    [InlineData(150, 100, "+50%")]
+    [InlineData(50, 100, "-50%")]
+    [InlineData(450, 100, "+350%")]
+    [InlineData(5000, 100, "999%+")]
+    [InlineData(5, 0, " -")]
+    public void Comparison_WritesThePercentageToSuitItsSize(long now, long before, string expected)
+    {
+        var components = Create(
+            new() { [PersonalStats.Xanax] = now },
+            comparison: Compare(new() { [PersonalStats.Xanax] = before }));
+
+        var row = GetTexts(components[0])[1].Split('\n')[2];
+        Assert.EndsWith(expected, row);
+    }
+
+    [Fact]
+    public void Comparison_CountsCrimesForAPlayerOnTheOriginalCrimes()
+    {
+        var components = Create(
+            new() { [PersonalStats.OriginalCrimes] = 70 },
+            comparison: Compare(new() { [PersonalStats.OriginalCrimes] = 60 }));
+
+        Assert.Matches(@"Crimes +60 +70 +\+16\.7%", GetTexts(components[0])[1].Replace(": ", "  "));
+    }
+
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(999_949L)]
+    [InlineData(500_000_000_000L)]
+    public void Comparison_KeepsItsTableNarrowEnoughForAPhone(long before)
+    {
+        // Counts just short of being written in millions, and networth in the hundreds of billions.
+        var current = PersonalStats.All.Append(PersonalStats.CompanyAddiction).ToDictionary(
+            stat => stat,
+            stat => stat == PersonalStats.Networth ? 123_450_000_000L : 999_949L);
+        var earlier = current.ToDictionary(
+            stat => stat.Key,
+            stat => stat.Key == PersonalStats.Networth ? Math.Max(before, 234_560_000_000L) : before);
+
+        var components = Create(current, comparison: Compare(earlier));
+
+        var lines = Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components
+            .OfType<TextDisplayProperties>()
+            .SelectMany(text => text.Content.Split('\n'))
+            .Where(line => !line.StartsWith('#') && !line.StartsWith('-'))
+            .ToList();
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.InRange(line.Length, 0, 33));
+    }
+
+    [Fact]
+    public void ComparedStats_AreTheSummarysThatTornSentNow_AndHasHistoryFor()
+    {
+        var current = PersonalStats.All
+            .Except([PersonalStats.OriginalCrimes])
+            .Append(PersonalStats.CompanyAddiction)
+            .ToDictionary(stat => stat, _ => 1L);
+
+        var inDirectMessage = StatsBuilder.GetComparedStats(current, includePrivate: true);
+        var inServer = StatsBuilder.GetComparedStats(current, includePrivate: false);
+
+        Assert.Equal(12, inDirectMessage.Count);
+        Assert.All(inDirectMessage, stat => Assert.Contains(stat, PersonalStats.All));
+        Assert.DoesNotContain(PersonalStats.CompanyAddiction, inDirectMessage);
+        Assert.Equal(inDirectMessage.Except([PersonalStats.BattleStats]), inServer);
+    }
+
+    [Theory]
+    [InlineData(TornKeyStatus.Valid, "from then")]
+    [InlineData(TornKeyStatus.Unavailable, "Try again")]
+    [InlineData(TornKeyStatus.Invalid, "Try again")]
+    public void NoComparisonReply_PrivatelySaysWhy(TornKeyStatus status, string expected)
+    {
+        var reply = StatsBuilder.CreateNoComparisonReply(status);
+
+        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
+        Assert.Contains(expected, reply.Content);
+    }
+
+    [Fact]
+    public void NoComparisonReply_WarnsWhenTheKeyCannotReadTheStats()
+    {
+        var reply = StatsBuilder.CreateNoComparisonReply(TornKeyStatus.AccessLevelTooLow);
+
+        Assert.Equal(MessageFlags.Ephemeral | MessageFlags.IsComponentsV2, reply.Flags);
+        Assert.Contains(
+            WarningBuilder.MissingStatsAccess.Title, GetTexts(Assert.Single(reply.Components!))[0]);
+    }
+
+    [Fact]
     public void NotOwnerReply_IsPrivate()
     {
         var reply = StatsBuilder.CreateNotOwnerReply();
@@ -239,9 +419,20 @@ public sealed class StatsBuilderTests
 
     /// <summary>Creates the reply for stats that Torn sent.</summary>
     private static IReadOnlyList<IMessageComponentProperties> Create(
-        Dictionary<string, long> stats, bool isDetailed = false, bool includePrivate = true) =>
+        Dictionary<string, long> stats, bool isDetailed = false, bool includePrivate = true,
+        StatsComparison? comparison = null) =>
         StatsBuilder.Create(
-            new PersonalStatsResult(TornKeyStatus.Valid, stats), UserId, Now, isDetailed, includePrivate);
+            new PersonalStatsResult(TornKeyStatus.Valid, stats), UserId, Now, isDetailed, includePrivate, comparison);
+
+    /// <summary>Compares with stats from a week ago, or from the given time.</summary>
+    private static StatsComparison Compare(Dictionary<string, long> earlier, DateTimeOffset? takenAt = null) =>
+        new(StatsPeriod.Week, new StatsSnapshot(takenAt ?? Now.AddDays(-7), earlier));
+
+    /// <summary>Gets the menu under the stats, if there is one.</summary>
+    private static StringMenuProperties? GetMenu(IReadOnlyList<IMessageComponentProperties> reply) =>
+        Assert.IsType<ComponentContainerProperties>(reply[0]).Components
+            .OfType<StringMenuProperties>()
+            .SingleOrDefault();
 
     private static string Section(string heading, params string[] tables) =>
         DailyReportBuilderTests.Section(heading, tables);

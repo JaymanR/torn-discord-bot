@@ -128,6 +128,26 @@ public static class PersonalStats
         ("crimes.skills.arson", "Arson")
     ];
 
+    /// <summary>
+    /// The stats whose earlier values are read from Torn, each with the name Torn takes when asked for them.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> HistoryNames = new Dictionary<string, string>
+    {
+        [Networth] = "networth",
+        [BattleStats] = "totalstats",
+        [Offenses] = "criminaloffenses",
+        [OriginalCrimes] = "criminaloffensesold",
+        [AttacksWon] = "attackswon",
+        [AttacksLost] = "attackslost",
+        [AttackAssists] = "attacksassisted",
+        [DefendsWon] = "defendswon",
+        [DefendsLost] = "defendslost",
+        [Xanax] = "xantaken",
+        [EnergyRefills] = "refills",
+        [NerveRefills] = "nerverefills",
+        [Overdoses] = "overdosed"
+    };
+
     /// <summary>The stats that Torn doesn't show to everyone, so others shouldn't see them unasked.</summary>
     public static readonly IReadOnlySet<string> Private = new HashSet<string>(
     [

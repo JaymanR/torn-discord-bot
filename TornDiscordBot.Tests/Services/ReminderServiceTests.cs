@@ -1007,6 +1007,10 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         public Task<PersonalStatsResult> GetPersonalStatsAsync(string apiKey) =>
             throw new NotSupportedException("Reminders don't use personal stats.");
 
+        public Task<PersonalStatsHistoryResult> GetPersonalStatsAtDateAsync(
+            string apiKey, DateTimeOffset date, IReadOnlyCollection<string> stats) =>
+            throw new NotSupportedException();
+
         private TimeSpan Remaining(DateTimeOffset endsAt) =>
             endsAt > clock.Now ? endsAt - clock.Now : TimeSpan.Zero;
     }

@@ -273,6 +273,10 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
             return Task.FromResult(PersonalStats);
         }
 
+        public Task<PersonalStatsHistoryResult> GetPersonalStatsAtDateAsync(
+            string apiKey, DateTimeOffset date, IReadOnlyCollection<string> stats) =>
+            throw new NotSupportedException();
+
         public Task<CompanyAddictionResult> GetCompanyAddictionAsync(string apiKey)
         {
             Requests++;
