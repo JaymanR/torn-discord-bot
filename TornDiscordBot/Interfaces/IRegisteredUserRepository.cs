@@ -43,6 +43,16 @@ public interface IRegisteredUserRepository
     /// <param name="snooze">How their reminders should repeat.</param>
     Task SaveSnoozeSettingsAsync(ulong discordUserId, SnoozeSettings snooze);
 
+    /// <summary>Gets the company addiction at which the user wants to be told about it.</summary>
+    /// <param name="discordUserId">The Discord user being reminded.</param>
+    /// <returns>The user's choice, or the default if they haven't made one or aren't registered.</returns>
+    Task<int> GetAddictionThresholdAsync(ulong discordUserId);
+
+    /// <summary>Stores the user's addiction threshold. Does nothing if they aren't registered.</summary>
+    /// <param name="discordUserId">The Discord user being reminded.</param>
+    /// <param name="threshold">The addiction at which they want to be told.</param>
+    Task SaveAddictionThresholdAsync(ulong discordUserId, int threshold);
+
     /// <summary>Deletes the user, including their stored Torn API key.</summary>
     /// <param name="discordUserId">The Discord user who owns the key.</param>
     /// <returns><see langword="true"/> if a user was deleted; <see langword="false"/> if they weren't registered.</returns>

@@ -25,7 +25,8 @@ public sealed class ReminderMessageBuilderTests
         var message = ReminderMessageBuilder.CreateConfirmation(Enum.GetValues<ReminderType>());
 
         Assert.Equal(
-            "Reminders for the drug cooldown, the booster cooldown, a full energy bar and a full nerve bar are now on.",
+            "Reminders for the drug cooldown, the booster cooldown, a full energy bar, a full nerve bar and company " +
+            "addiction are now on.",
             message.Text);
         Assert.Empty(message.Links);
     }

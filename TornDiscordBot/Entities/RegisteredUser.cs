@@ -18,6 +18,9 @@ public class RegisteredUser
     /// <summary>The minutes between one reminder message and the next.</summary>
     public int SnoozeIntervalMinutes { get; set; } = (int)SnoozeSettings.Default.Interval.TotalMinutes;
 
+    /// <summary>The company addiction at which the user wants to be told about it.</summary>
+    public int AddictionThreshold { get; set; } = Models.Reminders.AddictionThreshold.Default;
+
     /// <summary>The IANA name of the time zone that the user's quiet hours are in.</summary>
     public string TimeZoneId { get; set; } = QuietHours.TornTimeZoneId;
 }

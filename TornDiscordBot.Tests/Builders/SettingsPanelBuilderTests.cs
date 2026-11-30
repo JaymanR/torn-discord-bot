@@ -45,7 +45,8 @@ public sealed class SettingsPanelBuilderTests
     [Fact]
     public void CreateReply_IsPrivate()
     {
-        var reply = SettingsPanelBuilder.CreateReply(SnoozeSettings.Default, QuietHours.Default, Now);
+        var reply = SettingsPanelBuilder.CreateReply(
+            SnoozeSettings.Default, QuietHours.Default, AddictionThreshold.Default, Now);
 
         Assert.Equal(MessageFlags.Ephemeral | MessageFlags.IsComponentsV2, reply.Flags);
     }
@@ -149,11 +150,31 @@ public sealed class SettingsPanelBuilderTests
         Assert.Equal("No changes.", description);
     }
 
+    [Fact]
+    public void Panel_ShowsTheAddictionThreshold_WithAButtonThatChangesIt()
+    {
+        var contents = GetContents(addictionThreshold: 15);
+
+        var section = GetSection(contents, SettingsPanelBuilder.ChangeAddictionThresholdButtonId);
+        Assert.Equal(
+            "**Company addiction**\nThe alert is sent when your addiction reaches 15. Turn it on with `/reminders`.",
+            GetText(section));
+    }
+
+    [Theory]
+    [InlineData(10, 10, "No changes.")]
+    [InlineData(10, 15, "Saved. The threshold was 10.")]
+    public void DescribeAddictionThresholdChange_SaysWhatChanged(int before, int after, string expected)
+    {
+        Assert.Equal(expected, SettingsPanelBuilder.DescribeAddictionThresholdChange(before, after));
+    }
+
     private static List<IComponentContainerComponentProperties> GetContents(
-        SnoozeSettings? snooze = null, QuietHours? quietHours = null, string? notice = null)
+        SnoozeSettings? snooze = null, QuietHours? quietHours = null, string? notice = null,
+        int addictionThreshold = AddictionThreshold.Default)
     {
         var components = SettingsPanelBuilder.CreateComponents(
-            snooze ?? SnoozeSettings.Default, quietHours ?? QuietHours.Default, Now, notice);
+            snooze ?? SnoozeSettings.Default, quietHours ?? QuietHours.Default, addictionThreshold, Now, notice);
 
         return Assert.IsType<ComponentContainerProperties>(Assert.Single(components)).Components!.ToList();
     }

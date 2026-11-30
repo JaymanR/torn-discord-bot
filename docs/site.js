@@ -9,7 +9,8 @@
     { id: "DrugCooldown", label: "Drug cooldown", subject: "the drug cooldown" },
     { id: "BoosterCooldown", label: "Booster cooldown", subject: "the booster cooldown" },
     { id: "EnergyFull", label: "Energy full", subject: "a full energy bar" },
-    { id: "NerveFull", label: "Nerve full", subject: "a full nerve bar" }
+    { id: "NerveFull", label: "Nerve full", subject: "a full nerve bar" },
+    { id: "CompanyAddiction", label: "Company addiction", subject: "company addiction" }
   ];
 
   function inOrder(ids) {

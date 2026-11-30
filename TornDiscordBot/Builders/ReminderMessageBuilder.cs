@@ -13,8 +13,9 @@ public static class ReminderMessageBuilder
 
     /// <summary>Creates the message for a kind of reminder, with buttons that open the matching Torn pages.</summary>
     /// <param name="type">The kind of reminder.</param>
+    /// <param name="addiction">The numbers for the addiction alert to quote.</param>
     /// <exception cref="ArgumentOutOfRangeException">The kind of reminder is unknown.</exception>
-    public static ReminderMessage Create(ReminderType type) => type switch
+    public static ReminderMessage Create(ReminderType type, CompanyAddiction? addiction = null) => type switch
     {
         ReminderType.DrugCooldown => new ReminderMessage("Your drug cooldown is over.",
         [
@@ -32,6 +33,10 @@ public static class ReminderMessageBuilder
         [
             new MessageLink("Crimes", TornUrls.Crimes),
             new MessageLink("Jail", TornUrls.Jail)
+        ]),
+        ReminderType.CompanyAddiction => new ReminderMessage(DescribeAddiction(addiction),
+        [
+            new MessageLink("Travel Agency", TornUrls.TravelAgency)
         ]),
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
     };
@@ -61,6 +66,11 @@ public static class ReminderMessageBuilder
         ],
         new MessageAction("Check my key", CheckKeyButtonId));
 
+    /// <summary>Gets the words of the addiction alert, with the numbers if they're known.</summary>
+    private static string DescribeAddiction(CompanyAddiction? addiction) => addiction is null
+        ? "Your company addiction has reached your threshold."
+        : $"Your company addiction is {addiction.Points}. Your threshold is {addiction.Threshold}.";
+
     /// <summary>Gets the words that name what a kind of reminder is about, for use in a sentence.</summary>
     private static string GetSubject(ReminderType type) => type switch
     {
@@ -68,6 +78,7 @@ public static class ReminderMessageBuilder
         ReminderType.BoosterCooldown => "the booster cooldown",
         ReminderType.EnergyFull => "a full energy bar",
         ReminderType.NerveFull => "a full nerve bar",
+        ReminderType.CompanyAddiction => "company addiction",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown kind of reminder.")
     };
 }

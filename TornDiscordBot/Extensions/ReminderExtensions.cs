@@ -12,6 +12,9 @@ public static class ReminderExtensions
     /// <summary>How often Torn is checked when there's nothing to wait for, or the time left couldn't be read.</summary>
     public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>How often company addiction is checked, as it changes slowly.</summary>
+    public static readonly TimeSpan AddictionCheckInterval = TimeSpan.FromHours(1);
+
     /// <summary>How long to wait before trying a key that Torn rejected again.</summary>
     public static readonly TimeSpan RejectedKeyInterval = TimeSpan.FromMinutes(30);
 
@@ -24,13 +27,19 @@ public static class ReminderExtensions
     extension(Reminder)
     {
         /// <summary>
-        /// Creates a reminder that has just been turned on. It sends nothing until it has seen time left to wait, so
-        /// turning it on when the cooldown is already over, or the bar already full, doesn't trigger messages.
+        /// Creates a reminder that has just been turned on. A cooldown or bar reminder sends nothing until it has seen
+        /// time left to wait, so turning it on when the cooldown is already over, or the bar already full, doesn't
+        /// trigger messages. The addiction alert sends at once if the threshold has already been reached.
         /// </summary>
         /// <param name="discordUserId">The Discord user being reminded.</param>
         /// <param name="type">The kind of reminder.</param>
         public static Reminder Create(ulong discordUserId, ReminderType type) =>
-            new() { DiscordUserId = discordUserId, Type = type, SentCount = NothingLeftToSend };
+            new()
+            {
+                DiscordUserId = discordUserId,
+                Type = type,
+                SentCount = type == ReminderType.CompanyAddiction ? 0 : NothingLeftToSend
+            };
     }
 
     /// <param name="reminder">The reminder being read or changed.</param>
@@ -56,12 +65,14 @@ public static class ReminderExtensions
         public bool IsMessageDue(TimeSpan remaining, DateTimeOffset now, SnoozeSettings snooze) =>
             remaining <= TimeSpan.Zero && reminder.DueAt(snooze) <= now;
 
-        /// <summary>Records that a message was sent.</summary>
+        /// <summary>Records that a message was sent, and sets the next check time to allow for a repeat.</summary>
         /// <param name="now">The time the message was sent.</param>
-        public void MarkSent(DateTimeOffset now)
+        /// <param name="snooze">How the user's reminders repeat.</param>
+        public void MarkSent(DateTimeOffset now, SnoozeSettings snooze)
         {
             reminder.SentCount++;
             reminder.LastSentAt = now;
+            reminder.NextCheckAt = reminder.CalculateNextCheckTime(now, snooze);
         }
 
         /// <summary>
@@ -135,7 +146,8 @@ public static class ReminderExtensions
         /// </summary>
         private DateTimeOffset CalculateNextCheckTime(DateTimeOffset now, SnoozeSettings snooze)
         {
-            var routine = now + CheckInterval;
+            var interval = reminder.Type == ReminderType.CompanyAddiction ? AddictionCheckInterval : CheckInterval;
+            var routine = now + interval;
 
             return reminder.DueAt(snooze) is { } due && due > now && due < routine ? due : routine;
         }

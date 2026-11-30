@@ -1,15 +1,16 @@
 # Torn Discord Bot
 
 A Discord bot for [Torn](https://www.torn.com), a text-based online role-playing game. It sends players a direct
-message when in-game cooldown timers end, or when their energy or nerve is full. Link your Torn API key, pick
-your reminders, and the bot does the checking.
+message when in-game cooldown timers end, when their energy or nerve is full, or when their company addiction
+reaches a limit they set. Link your Torn API key, pick your reminders, and the bot does the checking.
 
 **[Website and step-by-step tutorials](https://jaymanr.github.io/torn-discord-bot/)**
 
 ## Getting started
 
-1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Torn%20Discord%20Bot&user=bars,cooldowns),
-   which asks only for your cooldowns and bars. A Minimal Access key works too.
+1. [Create a key for this bot](https://www.torn.com/preferences.php#tab=api?step=addNewKey&user=bars,cooldowns&title=Torn%20Discord%20Bot&company=employees&sensitiveData=1),
+   which asks for your cooldowns, bars and company employees, with sensitive data included. A Limited Access key
+   works too.
 2. Run `/register` and paste the key into the form that opens. The form has the same link.
 3. Run `/reminders`, tick the reminders you want and submit the form.
 
@@ -23,7 +24,7 @@ members.
 | `/register` | Links your Torn API key. Run it again to replace the key. |
 | `/reminders` | Opens a form to turn reminders on or off. You need to register first. |
 | `/verify-key` | Checks your saved key and, if it works, resumes your reminders. |
-| `/settings` | Shows your settings, where you can change [snooze](#snooze) and [quiet hours](#quiet-hours). You need to register first. |
+| `/settings` | Shows your settings, where you can change [snooze](#snooze), [quiet hours](#quiet-hours) and the [addiction threshold](#company-addiction). You need to register first. |
 | `/forget` | Deletes your stored API key and your reminder settings. |
 
 The bot's replies to these commands are visible only to you.
@@ -36,6 +37,7 @@ The bot's replies to these commands are visible only to you.
 | Booster cooldown | When your booster cooldown ends | Items |
 | Energy full | When your energy bar is full | Gym |
 | Nerve full | When your nerve bar is full | Crimes, Jail |
+| Company addiction | When your company addiction reaches your threshold | Travel Agency |
 
 You can turn on any combination. Each has its own messages and repeats, with buttons that open the matching
 Torn page.
@@ -44,14 +46,27 @@ Torn page.
 
 - Reminders are off until you turn them on.
 - When you turn a reminder on, the bot sends a direct message naming it, which also checks that it can reach you.
-- A reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below full. Turning
-  one on when there's nothing to wait for sends nothing until the next time.
+- A cooldown or bar reminder starts once the bot has seen something to wait for: a cooldown running, or a bar below
+  full. Turning one on when there's nothing to wait for sends nothing until the next time.
 - You get a message when the cooldown ends or the bar is full. If you don't start a new cooldown or spend from
   the bar, it's repeated: once, 15 minutes later, unless you change [snooze](#snooze).
 - Starting a new cooldown of the same kind, or spending from the same bar, stops the repeats and begins the cycle
   again.
 - Energy above 150 counts as stacking, so energy messages pause. Once your energy is 150 or less again, they start
   over from the first message as soon as your energy is full.
+
+### Company addiction
+
+The bot reads how much company effectiveness you lose to addiction, and messages you when that number reaches your
+threshold. The threshold is 10 unless you press **Change threshold** in `/settings`, where you can pick any whole
+number from 1 to 100.
+
+- If you're already at the threshold when you turn the alert on, or when you change the threshold, you're told at
+  the next check.
+- The message repeats as set by [snooze](#snooze). Once your addiction drops below the threshold, the next time it
+  reaches it you're told again.
+- Nothing is sent while you aren't in a company.
+- The key needs your company's employee list with sensitive data, or Limited Access. Only your own entry is used.
 
 ### Snooze
 
@@ -89,7 +104,7 @@ new reminders, arrive as usual.
 The bot checks for due reminders once a minute. While there's time left on a cooldown or until a bar is full, that
 reminder isn't due again until the time is expected to run out. If something refills your energy or nerve early,
 the reminder still waits for the original time. Otherwise a reminder is checked every 5 minutes, so a new cooldown
-or spent energy or nerve can take that long to be noticed.
+or spent energy or nerve can take that long to be noticed. Company addiction is checked every hour.
 
 If something goes wrong, the bot tries again later:
 

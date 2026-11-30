@@ -112,6 +112,72 @@ public class TornClientTests
         Assert.Null(result.Bars);
     }
 
+    private const string InCompanyJson = """{"info":{"user":{"id":7,"faction_id":null,"company_id":99}}}""";
+
+    [Fact]
+    public async Task GetCompanyAddictionAsync_FindsThePlayerAmongTheEmployees()
+    {
+        var handler = new FakeHandler(InCompanyJson, """
+            {"employees":[{"id":6,"effectiveness":{"addiction":-30,"total":50}},
+                          {"id":7,"effectiveness":{"addiction":-12,"total":90}}]}
+            """);
+
+        var result = await CreateClient(handler).GetCompanyAddictionAsync(Key);
+
+        Assert.Equal(new CompanyAddictionResult(TornKeyStatus.Valid, Points: 12), result);
+        Assert.Equal(
+            ["https://api.torn.com/v2/key/info", "https://api.torn.com/v2/company/employees"],
+            handler.Requests.Select(request => request.RequestUri?.ToString()));
+        Assert.All(handler.Requests, request => Assert.Equal(Key, request.Headers.Authorization?.Parameter));
+    }
+
+    [Theory]
+    [InlineData("""{"employees":[{"id":7,"effectiveness":{"addiction":12}}]}""", 12)]
+    [InlineData("""{"employees":[{"id":7,"effectiveness":{"total":90}}]}""", 0)]
+    [InlineData("""{"employees":[{"id":6,"effectiveness":{"addiction":-30}}]}""", 0)]
+    [InlineData("""{"employees":[]}""", 0)]
+    public async Task GetCompanyAddictionAsync_ReadsThePoints(string employees, int expected)
+    {
+        var result = await CreateClient(new FakeHandler(InCompanyJson, employees)).GetCompanyAddictionAsync(Key);
+
+        Assert.Equal(new CompanyAddictionResult(TornKeyStatus.Valid, expected), result);
+    }
+
+    [Fact]
+    public async Task GetCompanyAddictionAsync_IsZeroWithoutACompany_AndDoesNotAskForEmployees()
+    {
+        var handler = new FakeHandler("""{"info":{"user":{"id":7,"faction_id":null,"company_id":null}}}""");
+
+        var result = await CreateClient(handler).GetCompanyAddictionAsync(Key);
+
+        Assert.Equal(new CompanyAddictionResult(TornKeyStatus.Valid, Points: 0), result);
+        Assert.Single(handler.Requests);
+    }
+
+    [Theory]
+    [InlineData("""{"employees":[{"id":7,"name":"Player"}]}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":16,"error":"Access level too low"}}""", TornKeyStatus.AccessLevelTooLow)]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"employees":{}}""", TornKeyStatus.Unavailable)]
+    public async Task GetCompanyAddictionAsync_ReturnsNoPoints_WhenTheEmployeesDoNotShowThem(
+        string employees, TornKeyStatus expected)
+    {
+        var result = await CreateClient(new FakeHandler(InCompanyJson, employees)).GetCompanyAddictionAsync(Key);
+
+        Assert.Equal(new CompanyAddictionResult(expected), result);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"code":2,"error":"Incorrect key"}}""", TornKeyStatus.Invalid)]
+    [InlineData("""{"info":{}}""", TornKeyStatus.Unavailable)]
+    public async Task GetCompanyAddictionAsync_ReturnsNoPoints_WhenTheOwnerCannotBeRead(
+        string info, TornKeyStatus expected)
+    {
+        var result = await CreateClient(new FakeHandler(info)).GetCompanyAddictionAsync(Key);
+
+        Assert.Equal(new CompanyAddictionResult(expected), result);
+    }
+
     private static TornClient CreateClient(HttpMessageHandler handler) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://api.torn.com/v2/") },
             NullLogger<TornClient>.Instance);
@@ -119,22 +185,28 @@ public class TornClientTests
     /// <summary>Returns a canned response, or throws, and records the request.</summary>
     private sealed class FakeHandler : HttpMessageHandler
     {
-        private readonly string? _body;
+        private readonly Queue<string> _bodies = new();
         private readonly Exception? _exception;
 
-        public FakeHandler(string body) => _body = body;
+        /// <summary>Answers the requests with the given bodies, in order.</summary>
+        public FakeHandler(params string[] bodies) => _bodies = new Queue<string>(bodies);
 
         public FakeHandler(Exception exception) => _exception = exception;
 
-        public HttpRequestMessage? Request { get; private set; }
+        public List<HttpRequestMessage> Requests { get; } = [];
+
+        public HttpRequestMessage? Request => Requests.LastOrDefault();
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Request = request;
+            Requests.Add(request);
 
             return _exception is not null
                 ? Task.FromException<HttpResponseMessage>(_exception)
-                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(_body!) });
+                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(_bodies.Dequeue())
+                });
         }
     }
 }

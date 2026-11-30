@@ -50,6 +50,9 @@ public class ReminderFormSubmissionModal(
         if (await keyVerification.IsMissingBarsAccessAsync(Context.User.Id, after))
             paragraphs.Add(ReminderFormBuilder.MissingBarsAccessWarning);
 
+        if (await keyVerification.IsMissingCompanyAccessAsync(Context.User.Id, after))
+            paragraphs.Add(ReminderFormBuilder.MissingCompanyAccessWarning);
+
         await ReplyAsync(string.Join("\n\n", paragraphs));
     }
 
@@ -67,5 +70,9 @@ public class ReminderFormSubmissionModal(
 
     /// <summary>Sends a reply that only the user can see.</summary>
     private Task<RestMessage> ReplyAsync(string content) =>
-        FollowupAsync(new InteractionMessageProperties { Content = content, Flags = MessageFlags.Ephemeral });
+        FollowupAsync(new InteractionMessageProperties
+        {
+            Content = content,
+            Flags = MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds
+        });
 }

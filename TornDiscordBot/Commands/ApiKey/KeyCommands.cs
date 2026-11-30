@@ -16,7 +16,7 @@ public class KeyCommands(IRegisteredUserRepository userRepository, IKeyVerificat
     public const string KeyInputId = "torn-api-key";
 
     /// <summary>Opens a private modal where the user enters their Torn API key.</summary>
-    [SlashCommand("register", "Link your Torn API key so the bot can check your cooldowns, energy and nerve")]
+    [SlashCommand("register", "Link your Torn API key so the bot can check your cooldowns, bars and company addiction")]
     public Task RegisterAsync()
     {
         var modal = new ModalProperties(RegisterModalId, "Link your Torn API key")
@@ -24,7 +24,7 @@ public class KeyCommands(IRegisteredUserRepository userRepository, IKeyVerificat
             Components =
             [
                 new TextDisplayProperties(
-                    $"[Create a key for this bot]({TornUrls.CreateKey}), or paste a Minimal Access key."),
+                    $"[Create a key for this bot]({TornUrls.CreateKey}), or paste a Limited Access key."),
                 new LabelProperties(
                     "Torn API key",
                     new TextInputProperties(KeyInputId, TextInputStyle.Short)

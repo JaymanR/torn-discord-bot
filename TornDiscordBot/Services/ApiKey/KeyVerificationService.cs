@@ -32,7 +32,8 @@ public sealed class KeyVerificationService(
         return new KeyVerificationResult(
             keyStatus,
             IsResumingReminders: wasWarned && enabled.Count > 0,
-            IsMissingBarsAccess: await IsMissingBarsAccessAsync(discordUserId, enabled));
+            IsMissingBarsAccess: await IsMissingBarsAccessAsync(discordUserId, enabled),
+            IsMissingCompanyAccess: await IsMissingCompanyAccessAsync(discordUserId, enabled));
     }
 
     /// <inheritdoc />
@@ -44,5 +45,16 @@ public sealed class KeyVerificationService(
 
         return apiKey is not null &&
                (await torn.GetBarsAsync(apiKey)).TornKeyStatus == TornKeyStatus.AccessLevelTooLow;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> IsMissingCompanyAccessAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types)
+    {
+        if (!types.Contains(ReminderType.CompanyAddiction)) return false;
+
+        var apiKey = await users.GetTornApiKeyAsync(discordUserId);
+
+        return apiKey is not null &&
+               (await torn.GetCompanyAddictionAsync(apiKey)).TornKeyStatus == TornKeyStatus.AccessLevelTooLow;
     }
 }

@@ -173,6 +173,29 @@ public sealed class RegisteredUserRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AddictionThreshold_IsTheDefaultUntilSaved_AndBelongsToOneUser()
+    {
+        await _repository.SaveTornApiKeyAsync(User, Key);
+        await _repository.SaveTornApiKeyAsync(OtherUser, OtherKey);
+        Assert.Equal(AddictionThreshold.Default, await _repository.GetAddictionThresholdAsync(User));
+
+        await _repository.SaveAddictionThresholdAsync(User, 25);
+        await _repository.SaveTornApiKeyAsync(User, OtherKey);
+
+        Assert.Equal(25, await _repository.GetAddictionThresholdAsync(User));
+        Assert.Equal(AddictionThreshold.Default, await _repository.GetAddictionThresholdAsync(OtherUser));
+    }
+
+    [Fact]
+    public async Task SaveAddictionThresholdAsync_DoesNotRegisterAUser()
+    {
+        await _repository.SaveAddictionThresholdAsync(User, 25);
+
+        Assert.False(await _repository.IsRegisteredAsync(User));
+        Assert.Equal(AddictionThreshold.Default, await _repository.GetAddictionThresholdAsync(User));
+    }
+
+    [Fact]
     public async Task DeleteAsync_RemovesOnlyThatUser()
     {
         await _repository.SaveTornApiKeyAsync(User, Key);

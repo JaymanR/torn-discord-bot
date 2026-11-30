@@ -18,4 +18,12 @@ public interface IKeyVerificationService
     /// <param name="types">The kinds of reminder to check for. Torn is only asked if one of them needs bars.</param>
     /// <returns><see langword="true"/> only if Torn says the key's access is too low.</returns>
     Task<bool> IsMissingBarsAccessAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types);
+
+    /// <summary>
+    /// Checks whether the addiction alert is among the reminders while the user's key can't read company addiction.
+    /// </summary>
+    /// <param name="discordUserId">The Discord user who owns the key.</param>
+    /// <param name="types">The kinds of reminder to check for. Torn is only asked if the alert is one of them.</param>
+    /// <returns><see langword="true"/> only if Torn shows that the key's access is too low.</returns>
+    Task<bool> IsMissingCompanyAccessAsync(ulong discordUserId, IReadOnlyCollection<ReminderType> types);
 }

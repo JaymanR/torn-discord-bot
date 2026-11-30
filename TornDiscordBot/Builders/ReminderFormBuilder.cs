@@ -1,5 +1,6 @@
 using NetCord.Rest;
 using TornDiscordBot.Entities;
+using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Builders;
 
@@ -19,7 +20,11 @@ public static class ReminderFormBuilder
         "server members. I'll keep trying once an hour when a reminder is due.";
 
     public const string MissingBarsAccessWarning =
-        "Your API key can't read your energy or nerve bars. Create a Minimal Access key, then run `/register` again.";
+        "Your API key can't read your energy or nerve bars. Create a Limited Access key, then run `/register` again.";
+
+    public const string MissingCompanyAccessWarning =
+        "Your API key can't read your company addiction. " +
+        $"[Create a key for this bot]({TornUrls.CreateKey}), or use a Limited Access key, then run `/register` again.";
 
     /// <summary>The reminders a user can pick from, in the order they are listed.</summary>
     private static readonly (ReminderType Type, string Label, string Description)[] Choices =
@@ -27,7 +32,8 @@ public static class ReminderFormBuilder
         (ReminderType.DrugCooldown, "Drug cooldown", "Messages you when your drug cooldown ends"),
         (ReminderType.BoosterCooldown, "Booster cooldown", "Messages you when your booster cooldown ends"),
         (ReminderType.EnergyFull, "Energy full", "Messages you when your energy is full"),
-        (ReminderType.NerveFull, "Nerve full", "Messages you when your nerve is full")
+        (ReminderType.NerveFull, "Nerve full", "Messages you when your nerve is full"),
+        (ReminderType.CompanyAddiction, "Company addiction", "Messages you when it reaches your threshold in /settings")
     ];
 
     /// <summary>Creates the form, with a checkbox for each reminder.</summary>

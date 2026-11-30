@@ -21,10 +21,14 @@ public static class TornUrls
     /// <summary>The jail, where nerve is also spent.</summary>
     public const string Jail = "https://www.torn.com/jailview.php";
 
+    /// <summary>The travel agency, for flying to Switzerland's rehab clinic.</summary>
+    public const string TravelAgency = "https://www.torn.com/page.php?sid=travel";
+
     /// <summary>The user's API key settings.</summary>
     public const string ApiKeySettings = "https://www.torn.com/preferences.php#tab=api";
 
     /// <summary>Opens Torn's new API key form, filled in with only the access the bot needs.</summary>
     public const string CreateKey =
-        "https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Torn%20Discord%20Bot&user=bars,cooldowns";
+        "https://www.torn.com/preferences.php#tab=api?step=addNewKey&user=bars,cooldowns" +
+        "&title=Torn%20Discord%20Bot&company=employees&sensitiveData=1";
 }

@@ -26,7 +26,8 @@ public class SettingsCommands(IRegisteredUserRepository users, IQuietHoursReposi
         var snooze = await users.GetSnoozeSettingsAsync(Context.User.Id);
 
         var quiet = await quietHours.GetAsync(Context.User.Id);
-        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, time.GetUtcNow());
+        var threshold = await users.GetAddictionThresholdAsync(Context.User.Id);
+        var panel = SettingsPanelBuilder.CreateReply(snooze, quiet, threshold, time.GetUtcNow());
 
         await RespondAsync(InteractionCallback.Message(panel));
     }

@@ -20,4 +20,9 @@ public interface ITornClient
     /// <param name="apiKey">The owner's Torn API key.</param>
     /// <returns>The bars if Torn returned them, with the status of the key.</returns>
     Task<BarsResult> GetBarsAsync(string apiKey);
+
+    /// <summary>Gets how addiction affects the key owner's work at their company.</summary>
+    /// <param name="apiKey">The owner's Torn API key.</param>
+    /// <returns>The addiction if it could be read, with the status of the key.</returns>
+    Task<CompanyAddictionResult> GetCompanyAddictionAsync(string apiKey);
 }

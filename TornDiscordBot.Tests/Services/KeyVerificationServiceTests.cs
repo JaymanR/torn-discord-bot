@@ -136,6 +136,30 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
         Assert.Equal(0, _torn.Requests);
     }
 
+    [Fact]
+    public async Task VerifyAsync_ReportsMissingCompanyAccess_WhenTheAddictionAlertIsOn()
+    {
+        await RegisterWithPostponedReminderAsync(ReminderType.CompanyAddiction);
+        _torn.AddictionStatus = TornKeyStatus.AccessLevelTooLow;
+
+        var verification = await _keyVerificationService.VerifyAsync(UserId);
+
+        Assert.True(verification.IsMissingCompanyAccess);
+    }
+
+    [Fact]
+    public async Task IsMissingCompanyAccessAsync_DoesNotAskTorn_WhenTheAlertIsOff()
+    {
+        await _users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
+        _torn.AddictionStatus = TornKeyStatus.AccessLevelTooLow;
+
+        var missing = await _keyVerificationService.IsMissingCompanyAccessAsync(
+            UserId, [ReminderType.DrugCooldown, ReminderType.EnergyFull]);
+
+        Assert.False(missing);
+        Assert.Equal(0, _torn.Requests);
+    }
+
     /// <summary>
     /// Registers a user as they are after their key was rejected: warned, with a reminder that isn't due yet.
     /// </summary>
@@ -155,7 +179,14 @@ public sealed class KeyVerificationServiceTests : IAsyncLifetime
     {
         public TornKeyStatus TornKeyStatus { get; set; } = TornKeyStatus.Valid;
         public TornKeyStatus BarsStatus { get; set; } = TornKeyStatus.Valid;
+        public TornKeyStatus AddictionStatus { get; set; } = TornKeyStatus.Valid;
         public int Requests { get; private set; }
+
+        public Task<CompanyAddictionResult> GetCompanyAddictionAsync(string apiKey)
+        {
+            Requests++;
+            return Task.FromResult(new CompanyAddictionResult(AddictionStatus));
+        }
 
         public Task<TornKeyStatus> ValidateKeyAsync(string apiKey)
         {

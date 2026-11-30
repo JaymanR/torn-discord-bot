@@ -46,6 +46,8 @@ public static class ReminderSetupExtensions
             host.AddComponentInteractionModule<ModalInteractionContext, SnoozeFormSubmissionModal>();
             host.AddComponentInteractionModule<ButtonInteractionContext, QuietHoursButtonHandler>();
             host.AddComponentInteractionModule<ModalInteractionContext, QuietHoursFormSubmissionModal>();
+            host.AddComponentInteractionModule<ButtonInteractionContext, ChangeAddictionThresholdButtonHandler>();
+            host.AddComponentInteractionModule<ModalInteractionContext, AddictionThresholdFormSubmissionModal>();
         }
     }
 }

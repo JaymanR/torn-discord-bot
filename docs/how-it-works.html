@@ -48,6 +48,7 @@
         <li>While there's time left on a cooldown, or until a bar is full, that reminder isn't due again until the time is expected to run out. That keeps the number of requests to Torn small.</li>
         <li>If something refills your energy or nerve early, the reminder still waits for the original time.</li>
         <li>Otherwise a reminder is checked every <strong>5 minutes</strong>. So a new cooldown, or newly spent energy or nerve, can take up to that long to be noticed.</li>
+        <li>Company addiction is checked every <strong>hour</strong>.</li>
       </ul>
 
       <h2 id="retries">When something goes wrong</h2>
@@ -71,7 +72,7 @@
         <div class="card"><h3>Kept out of logs</h3><p>It's sent to Torn in a request header, so it isn't part of a web address, and it isn't written to the logs.</p></div>
         <div class="card"><h3>Yours to remove</h3><p><code>/forget</code> deletes it from the bot's database. You can also revoke it in your Torn API settings.</p></div>
       </div>
-      <p>The bot asks only for your <strong>cooldowns</strong> and <strong>bars</strong>, and a Minimal Access key is enough. The bot's replies to its commands are visible only to you. Read the full <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>.</p>
+      <p>The bot asks for your <strong>cooldowns</strong>, <strong>bars</strong> and <strong>company employees</strong>, with sensitive data included so it can read your addiction. A Limited Access key works too. The bot's replies to its commands are visible only to you. Read the full <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>.</p>
 
       <h2 id="troubleshooting">Troubleshooting: "why no message?"</h2>
       <p>Work down this list:</p>

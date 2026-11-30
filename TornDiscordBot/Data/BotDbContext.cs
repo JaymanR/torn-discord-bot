@@ -25,7 +25,7 @@ public class BotDbContext(DbContextOptions options) : DbContext(options)
                 .HasConversion(snowflake)
                 .ValueGeneratedNever();
             entity.Property(k => k.EncryptedTornApiKey).IsRequired();
-            // Users who registered before there was a time zone start in Torn time, like new ones.
+            entity.Property(k => k.AddictionThreshold).HasDefaultValue(AddictionThreshold.Default);
             entity.Property(k => k.TimeZoneId).HasDefaultValue(QuietHours.TornTimeZoneId);
         });
 

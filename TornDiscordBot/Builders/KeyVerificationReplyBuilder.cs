@@ -26,13 +26,13 @@ public static class KeyVerificationReplyBuilder
             $"[create a new one]({TornUrls.CreateKey}) and run `/register`.",
         TornKeyStatus.AccessLevelTooLow =>
             "Your key doesn't have enough access. " +
-            $"[Create a key for this bot]({TornUrls.CreateKey}), or use a Minimal Access key, then run `/register`.",
+            $"[Create a key for this bot]({TornUrls.CreateKey}), or use a Limited Access key, then run `/register`.",
         _ => "I couldn't reach Torn to check your key. Please try again in a moment."
     };
 
     /// <summary>
-    /// Gets the words for a key that works, mentioning reminders only if they're resuming, with a warning if the key
-    /// can't read the bars they need.
+    /// Gets the words for a key that works, mentioning reminders only if they're resuming, with a warning for anything
+    /// they need that the key can't read.
     /// </summary>
     private static string DescribeWorkingKey(KeyVerificationResult verificationResult)
     {
@@ -40,8 +40,14 @@ public static class KeyVerificationReplyBuilder
             ? "Your key works. Reminders will now resume."
             : "Your key works.";
 
-        return verificationResult.IsMissingBarsAccess
-            ? $"{works}\n\n{ReminderFormBuilder.MissingBarsAccessWarning}"
-            : works;
+        List<string> paragraphs = [works];
+
+        if (verificationResult.IsMissingBarsAccess)
+            paragraphs.Add(ReminderFormBuilder.MissingBarsAccessWarning);
+
+        if (verificationResult.IsMissingCompanyAccess)
+            paragraphs.Add(ReminderFormBuilder.MissingCompanyAccessWarning);
+
+        return string.Join("\n\n", paragraphs);
     }
 }

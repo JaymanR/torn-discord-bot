@@ -109,6 +109,29 @@ public sealed class RegisteredUserRepository(IDbContextFactory<BotDbContext> dbF
     }
 
     /// <inheritdoc />
+    public async Task<int> GetAddictionThresholdAsync(ulong discordUserId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        var threshold = await db.RegisteredUsers
+            .Where(u => u.DiscordUserId == discordUserId)
+            .Select(u => (int?)u.AddictionThreshold)
+            .FirstOrDefaultAsync();
+
+        return threshold ?? AddictionThreshold.Default;
+    }
+
+    /// <inheritdoc />
+    public async Task SaveAddictionThresholdAsync(ulong discordUserId, int threshold)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        await db.RegisteredUsers
+            .Where(u => u.DiscordUserId == discordUserId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.AddictionThreshold, threshold));
+    }
+
+    /// <inheritdoc />
     public async Task<bool> DeleteAsync(ulong discordUserId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();

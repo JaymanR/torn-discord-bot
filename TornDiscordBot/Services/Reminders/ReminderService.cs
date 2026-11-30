@@ -48,7 +48,7 @@ public sealed class ReminderService(
         if (apiKey is null) return;
 
         var dueReminders = await reminders.GetDueAsync(userId, time.GetUtcNow());
-        var countdowns = await GetCountdownsAsync(apiKey, dueReminders);
+        var countdowns = await GetCountdownsAsync(userId, apiKey, dueReminders);
         var snooze = await users.GetSnoozeSettingsAsync(userId);
         var quiet = await quietHours.GetAsync(userId);
         var now = time.GetUtcNow();
@@ -63,7 +63,7 @@ public sealed class ReminderService(
 
     /// <summary>Gets the countdowns for the given reminders, requesting only the data they need from Torn.</summary>
     private async Task<IReadOnlyDictionary<ReminderType, ReminderCountdown>> GetCountdownsAsync(
-        string apiKey, IReadOnlyList<Reminder> dueReminders)
+        ulong userId, string apiKey, IReadOnlyList<Reminder> dueReminders)
     {
         var countdowns = new Dictionary<ReminderType, ReminderCountdown>();
 
@@ -82,7 +82,26 @@ public sealed class ReminderService(
             countdowns[ReminderType.NerveFull] = new ReminderCountdown(result.TornKeyStatus, result.Bars?.NerveFullIn);
         }
 
+        if (dueReminders.Any(r => r.Type is ReminderType.CompanyAddiction))
+            countdowns[ReminderType.CompanyAddiction] = await GetAddictionCountdownAsync(userId, apiKey);
+
         return countdowns;
+    }
+
+    /// <summary>
+    /// Gets the countdown for the addiction alert. The wait is over once the threshold is reached. Until then, the
+    /// time left is the time to the next check.
+    /// </summary>
+    private async Task<ReminderCountdown> GetAddictionCountdownAsync(ulong userId, string apiKey)
+    {
+        var result = await torn.GetCompanyAddictionAsync(apiKey);
+        if (result.Points is not { } points) return new ReminderCountdown(result.TornKeyStatus, Remaining: null);
+
+        var threshold = await users.GetAddictionThresholdAsync(userId);
+        var remaining = points >= threshold ? TimeSpan.Zero : ReminderExtensions.AddictionCheckInterval;
+
+        return new ReminderCountdown(result.TornKeyStatus, remaining,
+            Addiction: new CompanyAddiction(points, threshold));
     }
 
     /// <summary>
@@ -109,7 +128,7 @@ public sealed class ReminderService(
                 if (quietEndsAt is { } endsAt)
                     reminder.HoldUntil(endsAt);
                 else
-                    await SendReminderAsync(reminder, now);
+                    await SendReminderAsync(reminder, countdown.Addiction, snooze, now);
             }
         }
 
@@ -118,13 +137,14 @@ public sealed class ReminderService(
     }
 
     /// <summary>Sends a reminder's message and records on the reminder whether it arrived.</summary>
-    private async Task SendReminderAsync(Reminder reminder, DateTimeOffset now)
+    private async Task SendReminderAsync(
+        Reminder reminder, CompanyAddiction? addiction, SnoozeSettings snooze, DateTimeOffset now)
     {
-        var message = ReminderMessageBuilder.Create(reminder.Type);
+        var message = ReminderMessageBuilder.Create(reminder.Type, addiction);
 
         if (await messages.TrySendDirectMessageAsync(reminder.DiscordUserId, message.Text, message.Links))
         {
-            reminder.MarkSent(now);
+            reminder.MarkSent(now, snooze);
         }
         else
         {
