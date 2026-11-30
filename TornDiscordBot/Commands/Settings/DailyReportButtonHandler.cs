@@ -39,7 +39,7 @@ public class DailyReportButtonHandler(
 
         var panel = await CreatePanelAsync(notice, warnings);
 
-        await ModifyResponseAsync(message => SettingsPanelBuilder.Fill(message, panel));
+        await ModifyResponseAsync(message => ReplyBuilder.Fill(message, panel));
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ public class DailyReportButtonHandler(
 
         var panel = await CreatePanelAsync("Daily report off. Your saved stats have been deleted.", []);
 
-        await RespondAsync(InteractionCallback.ModifyMessage(message => SettingsPanelBuilder.Fill(message, panel)));
+        await RespondAsync(InteractionCallback.ModifyMessage(message => ReplyBuilder.Fill(message, panel)));
     }
 
     /// <summary>

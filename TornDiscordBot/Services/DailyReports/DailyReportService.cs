@@ -8,7 +8,6 @@ using TornDiscordBot.Interfaces.DailyReports;
 using TornDiscordBot.Interfaces.Reminders;
 using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.DailyReports;
-using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Services.DailyReports;
 
@@ -37,12 +36,12 @@ public sealed class DailyReportService(
         var apiKey = await users.GetTornApiKeyAsync(discordUserId);
         if (apiKey is null) return null;
 
-        var result = await torn.GetPersonalStatsAsync(apiKey);
+        var result = await torn.GetStatsWithAddictionAsync(apiKey);
         var now = time.GetUtcNow();
         var report = new DailyReport { DiscordUserId = discordUserId };
 
         if (result.Stats is { } stats)
-            report.Add(new StatsSnapshot(now, await AddCompanyAddictionAsync(apiKey, stats)));
+            report.Add(new StatsSnapshot(now, stats));
 
         report.NextCheckAt = result.Stats is null
             ? DailyReportExtensions.NextSnapshotRetry(result.TornKeyStatus, now)
@@ -91,12 +90,12 @@ public sealed class DailyReportService(
 
         if (report.NextSnapshotAt <= now)
         {
-            var result = await torn.GetPersonalStatsAsync(apiKey);
+            var result = await torn.GetStatsWithAddictionAsync(apiKey);
             keyStatus = result.TornKeyStatus;
             now = time.GetUtcNow();
 
             if (result.Stats is { } stats)
-                report.Add(new StatsSnapshot(now, await AddCompanyAddictionAsync(apiKey, stats)));
+                report.Add(new StatsSnapshot(now, stats));
             else
                 snapshotRetryAt = DailyReportExtensions.NextSnapshotRetry(result.TornKeyStatus, now);
         }
@@ -117,21 +116,6 @@ public sealed class DailyReportService(
 
         if (keyStatus is { } status)
             await keyWarnings.ReportKeyStatusAsync(userId, status);
-    }
-
-    /// <summary>
-    /// Adds the user's company addiction to their personal stats. If Torn doesn't say what it is, the report goes
-    /// ahead without it.
-    /// </summary>
-    private async Task<IReadOnlyDictionary<string, long>> AddCompanyAddictionAsync(
-        string apiKey, IReadOnlyDictionary<string, long> personalStats)
-    {
-        var stats = new Dictionary<string, long>(personalStats);
-
-        if ((await torn.GetCompanyAddictionAsync(apiKey)).Points is { } points)
-            stats[PersonalStats.CompanyAddiction] = points;
-
-        return stats;
     }
 
     /// <summary>Sends the waiting report, unless it's the user's quiet hours.</summary>

@@ -54,17 +54,8 @@ public static class SettingsPanelBuilder
     public static InteractionCallbackProperties<MessageOptions> CreateUpdate(
         SnoozeSettings snooze, QuietHours quietHours, int addictionThreshold, DailyReportSettings dailyReport,
         DateTimeOffset now, string notice) =>
-        InteractionCallback.ModifyMessage(panel => Fill(panel,
+        InteractionCallback.ModifyMessage(panel => ReplyBuilder.Fill(panel,
             CreateComponents(snooze, quietHours, addictionThreshold, dailyReport, now, notice)));
-
-    /// <summary>Puts the panel in place of the message that a button or form was used from.</summary>
-    /// <param name="message">The message being changed.</param>
-    /// <param name="components">The contents of the panel.</param>
-    public static void Fill(MessageOptions message, IReadOnlyList<IMessageComponentProperties> components)
-    {
-        message.Components = components;
-        message.Flags = MessageFlags.IsComponentsV2;
-    }
 
     /// <summary>Creates a private reply telling a user who isn't registered to register first.</summary>
     public static InteractionMessageProperties CreateNotRegisteredReply() => new()

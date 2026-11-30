@@ -47,18 +47,9 @@ public static class DailyReportBuilder
         List<IComponentContainerComponentProperties> contents =
         [
             new TextDisplayProperties(
-                $"## Daily report\n-# {ToDiscordTime(previous.TakenAt)} to {ToDiscordTime(latest.TakenAt)}")
+                $"## Daily report\n-# {ToDiscordTime(previous.TakenAt)} to {ToDiscordTime(latest.TakenAt)}"),
+            .. ReplyBuilder.CreateSections(sections)
         ];
-
-        foreach (var (heading, lines) in sections)
-        {
-            var written = lines.OfType<string>().ToList();
-            if (written.Count == 0) continue;
-
-            contents.Add(new ComponentSeparatorProperties());
-            var text = string.Join("\n", written);
-            contents.Add(new TextDisplayProperties(heading is null ? text : $"**{heading}**\n{text}"));
-        }
 
         if (contents.Count == 1)
             contents.Add(new TextDisplayProperties("Nothing changed."));
