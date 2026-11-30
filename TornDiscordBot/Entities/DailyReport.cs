@@ -5,7 +5,7 @@ namespace TornDiscordBot.Entities;
 /// <summary>A registered user's daily report, which exists only while they have it turned on.</summary>
 public class DailyReport
 {
-    public ulong DiscordUserId { get; set; }
+    public ulong DiscordUserId { get; init; }
 
     /// <summary>The stats the report counts from.</summary>
     public StatsSnapshot? PreviousSnapshot { get; set; }

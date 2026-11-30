@@ -34,8 +34,8 @@ public class DailyReportButtonHandler(
 
         var start = await dailyReports.TurnOnAsync(Context.User.Id);
 
-        var notice = start is null ? "The daily report is already on." : DailyReportBuilder.DescribeStart(start);
-        var warnings = start is null ? [] : DailyReportBuilder.CreateStartWarnings(start);
+        var notice = start is null ? "The daily report is already on." : DailyReportReplyBuilder.DescribeStart(start);
+        var warnings = start is null ? [] : DailyReportReplyBuilder.CreateStartWarnings(start);
 
         var panel = await CreatePanelAsync(notice, warnings);
 

@@ -31,8 +31,6 @@ public sealed class KeyWarningService(
                                             && !await IsQuietAsync(discordUserId):
                 await SendWarningOnceAsync(discordUserId);
                 break;
-            default:
-                break;
         }
     }
 

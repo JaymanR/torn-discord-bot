@@ -1,15 +1,11 @@
-using System.Globalization;
-using NetCord;
 using NetCord.Rest;
-using TornDiscordBot.Entities;
-using TornDiscordBot.Models;
-using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.DailyReports;
 using TornDiscordBot.Models.Torn;
+using static TornDiscordBot.Formatters.StatFormatter;
 
 namespace TornDiscordBot.Builders;
 
-/// <summary>Builds the daily report and the messages about turning it on.</summary>
+/// <summary>Builds the daily report: what changed between two snapshots, in words.</summary>
 public static class DailyReportBuilder
 {
     /// <summary>How many of the networth parts that changed most are named.</summary>
@@ -17,61 +13,6 @@ public static class DailyReportBuilder
 
     /// <summary>How many kinds of crime, and how many crime skills, are named.</summary>
     private const int CrimesShown = 4;
-
-    /// <summary>What separates the entries on one line.</summary>
-    private const string Separator = " · ";
-
-    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
-
-    /// <summary>The direct message confirming that the report has just been turned on.</summary>
-    public const string Confirmation =
-        "The daily report is now on. It's sent after the Torn day ends, at 00:05 TCT. Run `/daily-report` to see " +
-        "the latest one again.";
-
-    public static readonly Warning MissingStatsAccessWarning = new(
-        "Your API key can't read all your stats",
-        "Create a key for this bot, or use a Limited Access key, then run `/register` again.",
-        [new MessageLink("Create a key for this bot", TornUrls.CreateKey)]);
-
-    private static readonly Warning BlockedMessagesWarning = new(
-        "I couldn't send you a direct message",
-        "In this server's privacy settings, allow direct messages from server members. I'll keep trying once an " +
-        "hour when a report is waiting.",
-        []);
-
-    private static readonly Warning RejectedKeyWarning = new(
-        "Your daily report won't arrive",
-        "Torn rejected your API key. If you paused it, unpause it and run `/verify-key`. If you deleted it, create " +
-        "a new one and run `/register`.",
-        [new MessageLink("Create a new key", TornUrls.CreateKey)]);
-
-    /// <summary>
-    /// Creates the reply to a user who asked to see their latest report. The report is visible to everyone in the
-    /// channel, and has the private stats only in a direct message. A reply saying there's no report is visible only
-    /// to the user.
-    /// </summary>
-    /// <param name="isRegistered">Whether the user has linked a Torn API key.</param>
-    /// <param name="report">The user's daily report, or <see langword="null"/> if it isn't on.</param>
-    /// <param name="isDetailed">Whether the user has chosen the detailed report.</param>
-    /// <param name="isDirectMessage">Whether the reply goes to the user's direct messages with the bot.</param>
-    public static InteractionMessageProperties CreateLatestReply(
-        bool isRegistered, DailyReport? report, bool isDetailed, bool isDirectMessage)
-    {
-        if (!isRegistered)
-            return CreatePrivateReply("Link your Torn API key with `/register` first.");
-
-        if (report is null)
-            return CreatePrivateReply("The daily report is off. Turn it on in `/settings`.");
-
-        if (report is not { PreviousSnapshot: { } previous, LatestSnapshot: { } latest })
-            return CreatePrivateReply("There's no report yet. The first one comes after the next 00:05 TCT.");
-
-        return new InteractionMessageProperties
-        {
-            Components = Create(previous, latest, isDetailed, includePrivate: isDirectMessage),
-            Flags = MessageFlags.IsComponentsV2
-        };
-    }
 
     /// <summary>
     /// Creates the report of what changed between two snapshots, either a summary of a few lines or every stat that
@@ -131,36 +72,6 @@ public static class DailyReportBuilder
 
         return [new ComponentContainerProperties(contents)];
     }
-
-    /// <summary>Says what turning the report on will do now, going by what Torn said about the key.</summary>
-    /// <param name="start">What happened when it was turned on.</param>
-    public static string DescribeStart(DailyReportStart start) => start.KeyStatus == TornKeyStatus.Unavailable
-        ? "Daily report on. I couldn't reach Torn, so I'll try again shortly."
-        : "Daily report on.";
-
-    /// <summary>Gets the warnings about anything that would stop the report, or part of it, arriving.</summary>
-    /// <param name="start">What happened when it was turned on.</param>
-    public static IReadOnlyList<Warning> CreateStartWarnings(DailyReportStart start)
-    {
-        List<Warning> warnings = [];
-
-        if (start.IsMessageBlocked)
-            warnings.Add(BlockedMessagesWarning);
-
-        if (start.KeyStatus == TornKeyStatus.Invalid)
-            warnings.Add(RejectedKeyWarning);
-        else if (start.IsMissingStatsAccess)
-            warnings.Add(MissingStatsAccessWarning);
-
-        return warnings;
-    }
-
-    /// <summary>Creates a reply of plain words that only the user can see.</summary>
-    private static InteractionMessageProperties CreatePrivateReply(string content) => new()
-    {
-        Content = content,
-        Flags = MessageFlags.Ephemeral
-    };
 
     /// <summary>
     /// Writes the summary, a line for each thing most worth knowing from day to day: networth, battle stats, crimes,
@@ -383,64 +294,13 @@ public static class DailyReportBuilder
         return $"Company addiction {Number(points)}{changed}";
     }
 
-    /// <summary>Puts words in front of a line, if there is a line.</summary>
-    private static string? Prefix(string prefix, string? line) => line is null ? null : $"{prefix} {line}";
-
-    /// <summary>Joins the entries that there are onto one line.</summary>
-    /// <returns>The line, or <see langword="null"/> if there are no entries.</returns>
-    private static string? Join(params string?[] entries)
-    {
-        var line = string.Join(Separator, entries.OfType<string>());
-
-        return line.Length > 0 ? line : null;
-    }
-
     /// <summary>Writes a gain in money in brackets, or nothing if there wasn't one.</summary>
     private static string InBrackets(Changes changes, string stat) =>
         changes.Of(stat) is { } amount and > 0 ? $" ({Money(amount)})" : "";
 
     /// <summary>Writes a gain as a share of the earlier value in brackets, or nothing if that was zero.</summary>
     private static string Percent(Changes changes, string stat, long gain) =>
-        changes.Before(stat) is { } before and > 0
-            ? $" ({(gain > 0 ? "+" : "")}{(gain * 100m / before).ToString("0.##", Culture)}%)"
-            : "";
-
-    /// <summary>Writes a number of things, such as "1 booster" or "3 boosters".</summary>
-    private static string Count(long count, string thing) => $"{Number(count)} {thing}{(count == 1 ? "" : "s")}";
-
-    private static string Number(long number) => number.ToString("N0", Culture);
-
-    /// <summary>Writes a change with its sign.</summary>
-    private static string Signed(long change) => change > 0 ? $"+{Number(change)}" : Number(change);
-
-    private static string SignedMoney(long change) => change > 0 ? $"+{Money(change)}" : Money(change);
-
-    /// <summary>Writes an amount of money, shortened to thousands, millions or billions, such as "$12.4m".</summary>
-    private static string Money(long amount)
-    {
-        var size = Math.Abs((decimal)amount);
-        var sign = amount < 0 ? "-" : "";
-
-        var (divisor, unit) = size switch
-        {
-            >= 999_950_000 => (1_000_000_000m, "b"),
-            >= 999_950 => (1_000_000m, "m"),
-            >= 1_000 => (1_000m, "k"),
-            _ => (1m, "")
-        };
-
-        var format = unit == "b" ? "0.##" : "0.#";
-
-        return $"{sign}${(size / divisor).ToString(format, Culture)}{unit}";
-    }
-
-    /// <summary>Writes a length of time in hours and minutes, such as "3h 20m".</summary>
-    private static string Duration(TimeSpan duration) => duration.TotalHours >= 1
-        ? $"{(int)duration.TotalHours}h {duration.Minutes}m"
-        : $"{duration.Minutes}m";
-
-    /// <summary>Writes a moment as Discord's timestamp, which shows its date and time on the reader's clock.</summary>
-    private static string ToDiscordTime(DateTimeOffset time) => $"<t:{time.ToUnixTimeSeconds()}:f>";
+        changes.Before(stat) is { } before and > 0 ? $" ({SignedPercent(gain, before)})" : "";
 
     /// <summary>The two snapshots a report compares.</summary>
     private sealed record Changes(StatsSnapshot Previous, StatsSnapshot Latest)

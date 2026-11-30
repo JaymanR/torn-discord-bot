@@ -50,7 +50,7 @@ public sealed class DailyReportService(
 
         await reports.AddAsync(report);
 
-        var isSent = await messages.TrySendDirectMessageAsync(discordUserId, DailyReportBuilder.Confirmation);
+        var isSent = await messages.TrySendDirectMessageAsync(discordUserId, DailyReportReplyBuilder.Confirmation);
 
         return new DailyReportStart(
             result.TornKeyStatus,

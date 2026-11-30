@@ -213,12 +213,12 @@ public sealed class SettingsPanelBuilderTests
         var components = SettingsPanelBuilder.CreateComponents(
             SnoozeSettings.Default, QuietHours.Default, AddictionThreshold.Default,
             new DailyReportSettings(IsOn: true), Now,
-            warnings: [DailyReportBuilder.MissingStatsAccessWarning]);
+            warnings: [WarningBuilder.MissingStatsAccess]);
 
         Assert.Equal(2, components.Count);
         var box = Assert.IsType<ComponentContainerProperties>(components[1]);
         Assert.Contains(
-            DailyReportBuilder.MissingStatsAccessWarning.Title,
+            WarningBuilder.MissingStatsAccess.Title,
             box.Components!.OfType<TextDisplayProperties>().Single().Content);
     }
 

@@ -1,14 +1,11 @@
-using NetCord;
 using NetCord.Rest;
 using TornDiscordBot.Builders;
-using TornDiscordBot.Entities;
-using TornDiscordBot.Models.ApiKey;
 using TornDiscordBot.Models.DailyReports;
 using TornDiscordBot.Models.Torn;
 
 namespace TornDiscordBot.Tests.Builders;
 
-/// <summary>Tests for the daily report and the messages about turning it on.</summary>
+/// <summary>Tests for the daily report.</summary>
 public sealed class DailyReportBuilderTests
 {
     private static readonly DateTimeOffset From = new(2026, 1, 1, 0, 5, 0, TimeSpan.Zero);
@@ -230,65 +227,6 @@ public sealed class DailyReportBuilderTests
         Assert.StartsWith("-# Your API key can't read your private stats.", texts[^1]);
     }
 
-    [Theory]
-    [InlineData(TornKeyStatus.Valid, "Daily report on.")]
-    [InlineData(TornKeyStatus.Unavailable, "Daily report on. I couldn't reach Torn, so I'll try again shortly.")]
-    public void DescribeStart_SaysWhetherTornCouldBeReached(TornKeyStatus status, string expected)
-    {
-        Assert.Equal(expected, DailyReportBuilder.DescribeStart(new DailyReportStart(status)));
-    }
-
-    [Theory]
-    [InlineData(TornKeyStatus.Valid, false, false, new string[0])]
-    [InlineData(TornKeyStatus.Valid, true, false, new[] { "Your API key can't read all your stats" })]
-    [InlineData(TornKeyStatus.Invalid, false, false, new[] { "Your daily report won't arrive" })]
-    [InlineData(TornKeyStatus.Valid, false, true, new[] { "I couldn't send you a direct message" })]
-    public void CreateStartWarnings_WarnsAboutWhatWouldStopTheReport(
-        TornKeyStatus status, bool isMissingAccess, bool isBlocked, string[] expected)
-    {
-        var warnings = DailyReportBuilder.CreateStartWarnings(
-            new DailyReportStart(status, isMissingAccess, isBlocked));
-
-        Assert.Equal(expected, warnings.Select(warning => warning.Title));
-    }
-
-    [Fact]
-    public void LatestReply_IsVisibleToOthers_AndLeavesPrivateStatsOutOfAServer()
-    {
-        var reply = DailyReportBuilder.CreateLatestReply(
-            isRegistered: true, ReportWithPrivateStats(), isDetailed: true, isDirectMessage: false);
-
-        Assert.Equal(MessageFlags.IsComponentsV2, reply.Flags);
-        var texts = GetTexts(reply.Components!);
-        var all = string.Join("\n", texts);
-        Assert.Contains("Networth **+$1k**", all);
-        Assert.Contains("**1** crime", all);
-        Assert.DoesNotContain("Battle stats", all);
-        Assert.DoesNotContain("Strength", all);
-        Assert.DoesNotContain("Work stats", all);
-        Assert.DoesNotContain("Stock", all);
-        Assert.DoesNotContain("Wallet", all);
-        Assert.DoesNotContain("addiction", all);
-        Assert.StartsWith("-# Private stats are left out here.", texts[^1]);
-    }
-
-    [Fact]
-    public void LatestReply_HasThePrivateStats_InADirectMessage()
-    {
-        var reply = DailyReportBuilder.CreateLatestReply(
-            isRegistered: true, ReportWithPrivateStats(), isDetailed: true, isDirectMessage: true);
-
-        Assert.Equal(MessageFlags.IsComponentsV2, reply.Flags);
-        var all = string.Join("\n", GetTexts(reply.Components!));
-        Assert.Contains("Battle stats", all);
-        Assert.Contains("Strength", all);
-        Assert.Contains("Work stats", all);
-        Assert.Contains("Stock profit", all);
-        Assert.Contains("Wallet", all);
-        Assert.Contains("Company addiction", all);
-        Assert.DoesNotContain("Private stats are left out", all);
-    }
-
     [Fact]
     public void PrivateStats_CoverEveryStatThatTornDoesNotShowToEveryone()
     {
@@ -298,41 +236,6 @@ public sealed class DailyReportBuilderTests
             .Append(PersonalStats.CompanyAddiction);
 
         Assert.Equal(expected.Order(), PersonalStats.Private.Order());
-    }
-
-    [Fact]
-    public void LatestReply_TellsAnUnregisteredUserToRegister()
-    {
-        var reply = DailyReportBuilder.CreateLatestReply(
-            isRegistered: false, report: null, isDetailed: false, isDirectMessage: false);
-
-        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
-        Assert.Contains("/register", reply.Content);
-    }
-
-    [Fact]
-    public void LatestReply_SaysWhenTheReportIsOff()
-    {
-        var reply = DailyReportBuilder.CreateLatestReply(
-            isRegistered: true, report: null, isDetailed: false, isDirectMessage: false);
-
-        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
-        Assert.Contains("/settings", reply.Content);
-    }
-
-    [Fact]
-    public void LatestReply_SaysWhenThereIsNoReportYet()
-    {
-        var report = new DailyReport
-        {
-            LatestSnapshot = new StatsSnapshot(From, new Dictionary<string, long>())
-        };
-
-        var reply = DailyReportBuilder.CreateLatestReply(
-            isRegistered: true, report, isDetailed: false, isDirectMessage: true);
-
-        Assert.Equal(MessageFlags.Ephemeral, reply.Flags);
-        Assert.StartsWith("There's no report yet.", reply.Content);
     }
 
     [Fact]
@@ -381,35 +284,6 @@ public sealed class DailyReportBuilderTests
         Assert.Equal("Nothing changed.", texts[^1]);
     }
 
-    [Fact]
-    public void Summary_LeavesPrivateStatsOutOfAServer()
-    {
-        var reply = DailyReportBuilder.CreateLatestReply(
-            isRegistered: true, ReportWithPrivateStats(), isDetailed: false, isDirectMessage: false);
-
-        var all = string.Join("\n", GetTexts(reply.Components!));
-        Assert.Contains("Networth", all);
-        Assert.DoesNotContain("Battle stats", all);
-        Assert.DoesNotContain("addiction", all);
-    }
-
-    /// <summary>A report in which public and private stats have all gone up.</summary>
-    private static DailyReport ReportWithPrivateStats()
-    {
-        string[] stats =
-        [
-            PersonalStats.Networth, PersonalStats.Offenses, PersonalStats.BattleStats, PersonalStats.Strength,
-            PersonalStats.ManualLabor, PersonalStats.StockProfit, PersonalStats.CompanyAddiction, "networth.wallet"
-        ];
-
-        return new DailyReport
-        {
-            PreviousSnapshot = new StatsSnapshot(From, stats.ToDictionary(stat => stat, _ => 0L)),
-            LatestSnapshot = new StatsSnapshot(To, stats.ToDictionary(
-                stat => stat, stat => stat == PersonalStats.Offenses ? 1L : 1000L))
-        };
-    }
-
     /// <summary>Creates a report between two sets of stats and gets its pieces of text, in order.</summary>
     private static List<string> Write(Dictionary<string, long> previous, Dictionary<string, long> latest)
     {
@@ -423,7 +297,7 @@ public sealed class DailyReportBuilderTests
             new StatsSnapshot(From, previous), new StatsSnapshot(To, latest), isDetailed));
 
     /// <summary>Gets a report's pieces of text, in order.</summary>
-    private static List<string> GetTexts(IEnumerable<IMessageComponentProperties> report)
+    internal static List<string> GetTexts(IEnumerable<IMessageComponentProperties> report)
     {
         var container = Assert.IsType<ComponentContainerProperties>(Assert.Single(report));
 

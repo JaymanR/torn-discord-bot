@@ -24,7 +24,8 @@ public class DailyReportCommands(IRegisteredUserRepository users, IDailyReportRe
         var settings = await reports.GetSettingsAsync(Context.User.Id);
         var isDirectMessage = Context.Interaction.Context == InteractionContextType.BotDMChannel;
 
-        var reply = DailyReportBuilder.CreateLatestReply(isRegistered, report, settings.IsDetailed, isDirectMessage);
+        var reply = DailyReportReplyBuilder.CreateLatestReply(
+            isRegistered, report, settings.IsDetailed, isDirectMessage);
 
         await RespondAsync(InteractionCallback.Message(reply));
     }
