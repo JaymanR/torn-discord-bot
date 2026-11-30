@@ -110,6 +110,21 @@ public sealed class StatsBuilderTests
     }
 
     [Fact]
+    public void ServerDetail_HeadsTheTrainingSectionAsItemsUsed()
+    {
+        var stats = new Dictionary<string, long>
+        {
+            [PersonalStats.BattleStats] = 10,
+            [PersonalStats.Xanax] = 3
+        };
+
+        var texts = GetTexts(Assert.Single(Create(stats, isDetailed: true, includePrivate: false)));
+
+        Assert.Contains(Section("Items used", Box("Xanax: 3")), texts);
+        Assert.DoesNotContain("Training", string.Join("\n", texts));
+    }
+
+    [Fact]
     public void ADirectMessage_WarnsWhenTheKeyCannotReadPrivateStats()
     {
         var components = Create(new() { [PersonalStats.Networth] = 1 });

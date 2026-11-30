@@ -69,7 +69,9 @@ public static class StatsBuilder
         (string? Heading, IReadOnlyList<string?> Lines)[] sections = isDetailed
             ? Tables(
                 ("Money", DescribeMoney(stats)),
-                ("Training", DescribeTraining(stats)),
+                includePrivate
+                    ? ("Training", DescribeTraining(stats))
+                    : ("Items used", DescribeItemsUsed(stats)),
                 ("Crimes", DescribeCrimes(stats)),
                 ("Combat", DescribeCombat(stats)),
                 ("Activity", DescribeActivity(stats)),
@@ -151,15 +153,20 @@ public static class StatsBuilder
             Row("Manual labor", Show(stats, PersonalStats.ManualLabor, Number)),
             Row("Intelligence", Show(stats, PersonalStats.Intelligence, Number)),
             Row("Endurance", Show(stats, PersonalStats.Endurance, Number))),
-        Group("Used",
-            DescribeXanax(stats),
-            DescribeEnergyRefills(stats),
-            DescribeNerveRefills(stats),
-            Row("Energy drinks", Show(stats, PersonalStats.EnergyDrinks, Number)),
-            Row("Candy", Show(stats, PersonalStats.Candy, Number)),
-            Row("Boosters", Show(stats, PersonalStats.Boosters, Number)),
-            Row("Stat enhancers", Show(stats, PersonalStats.StatEnhancers, Number)),
-            Row("Company trains", Show(stats, PersonalStats.TrainsReceived, Number)))
+        Group("Used", DescribeItemsUsed(stats))
+    ];
+
+    /// <summary>Gets the rows about what has been used to train.</summary>
+    private static StatRow?[] DescribeItemsUsed(StatsSnapshot stats) =>
+    [
+        DescribeXanax(stats),
+        DescribeEnergyRefills(stats),
+        DescribeNerveRefills(stats),
+        Row("Energy drinks", Show(stats, PersonalStats.EnergyDrinks, Number)),
+        Row("Candy", Show(stats, PersonalStats.Candy, Number)),
+        Row("Boosters", Show(stats, PersonalStats.Boosters, Number)),
+        Row("Stat enhancers", Show(stats, PersonalStats.StatEnhancers, Number)),
+        Row("Company trains", Show(stats, PersonalStats.TrainsReceived, Number))
     ];
 
     /// <summary>Gets the rows about crimes and crime skills.</summary>

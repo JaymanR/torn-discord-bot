@@ -37,7 +37,9 @@ public static class DailyReportBuilder
         (string? Heading, IReadOnlyList<string?> Lines)[] sections = isDetailed
             ? Tables(
                 ("Money", DescribeMoney(changes)),
-                ("Training", DescribeTraining(changes)),
+                includePrivate
+                    ? ("Training", DescribeTraining(changes))
+                    : ("Items used", DescribeItemsUsed(changes)),
                 ("Crimes", DescribeCrimes(changes)),
                 ("Combat", DescribeCombat(changes)),
                 ("Activity", DescribeActivity(changes)),
@@ -121,15 +123,20 @@ public static class DailyReportBuilder
             Row("Manual labor", changes.Changed(PersonalStats.ManualLabor, Signed)),
             Row("Intelligence", changes.Changed(PersonalStats.Intelligence, Signed)),
             Row("Endurance", changes.Changed(PersonalStats.Endurance, Signed))),
-        Group("Used",
-            DescribeXanax(changes),
-            DescribeEnergyRefills(changes),
-            DescribeNerveRefills(changes),
-            Row("Energy drinks", changes.Gained(PersonalStats.EnergyDrinks, Number)),
-            Row("Candy", changes.Gained(PersonalStats.Candy, Number)),
-            Row("Boosters", changes.Gained(PersonalStats.Boosters, Number)),
-            Row("Stat enhancers", changes.Gained(PersonalStats.StatEnhancers, Number)),
-            Row("Company trains", changes.Gained(PersonalStats.TrainsReceived, Number)))
+        Group("Used", DescribeItemsUsed(changes))
+    ];
+
+    /// <summary>Gets the rows about what was used to train.</summary>
+    private static StatRow?[] DescribeItemsUsed(Changes changes) =>
+    [
+        DescribeXanax(changes),
+        DescribeEnergyRefills(changes),
+        DescribeNerveRefills(changes),
+        Row("Energy drinks", changes.Gained(PersonalStats.EnergyDrinks, Number)),
+        Row("Candy", changes.Gained(PersonalStats.Candy, Number)),
+        Row("Boosters", changes.Gained(PersonalStats.Boosters, Number)),
+        Row("Stat enhancers", changes.Gained(PersonalStats.StatEnhancers, Number)),
+        Row("Company trains", changes.Gained(PersonalStats.TrainsReceived, Number))
     ];
 
     /// <summary>Gets the rows about crimes committed and crime skills gained.</summary>

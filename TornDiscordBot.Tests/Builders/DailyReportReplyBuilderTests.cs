@@ -56,6 +56,24 @@ public sealed class DailyReportReplyBuilderTests
     }
 
     [Fact]
+    public void LatestReply_HeadsTheTrainingSectionAsItemsUsed_InAServer()
+    {
+        var report = new DailyReport
+        {
+            PreviousSnapshot = new StatsSnapshot(From, new Dictionary<string, long> { [PersonalStats.Xanax] = 1 }),
+            LatestSnapshot = new StatsSnapshot(To, new Dictionary<string, long> { [PersonalStats.Xanax] = 4 })
+        };
+
+        var reply = DailyReportReplyBuilder.CreateLatestReply(
+            isRegistered: true, report, isDetailed: true, isDirectMessage: false);
+
+        var texts = DailyReportBuilderTests.GetTexts(reply.Components!);
+        Assert.Contains(
+            DailyReportBuilderTests.Section("Items used", DailyReportBuilderTests.Box("Xanax: 3")), texts);
+        Assert.DoesNotContain("Training", string.Join("\n", texts));
+    }
+
+    [Fact]
     public void LatestReply_HasThePrivateStats_InADirectMessage()
     {
         var reply = DailyReportReplyBuilder.CreateLatestReply(
