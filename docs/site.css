@@ -55,6 +55,8 @@ code {
   border-radius: 6px;
   padding: 0.08em 0.4em;
 }
+/* In running text, a command isn't split over two lines at its hyphen. */
+p code, li code, h2 code { white-space: nowrap; }
 /* A command in a link has its box instead of the underline, as an inline block isn't underlined by its link.
    Its words are the color of other commands, not the link color. */
 a code { display: inline-block; line-height: 1.3; color: var(--fg); }
@@ -150,6 +152,7 @@ table { width: 100%; border-collapse: collapse; font-size: 0.97rem; }
 th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
 th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .table-scroll { overflow-x: auto; }
+.table-scroll + p { margin-top: 1rem; }
 
 /* ---------- Tutorial pages ---------- */
 .page-head { padding: 2.5rem 0 1rem; }
@@ -230,6 +233,11 @@ th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; colo
 .dc code {
   background: var(--dc-bg3); border: 0; color: var(--dc-text); padding: 0.05em 0.35em; border-radius: 4px;
   font-size: 0.88em;
+}
+.dc pre {
+  margin: 0; padding: 0.5rem 0.6rem; overflow-x: auto;
+  background: var(--dc-bg3); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.35;
 }
 .dc a { color: #00a8fc; text-decoration: none; }
 .dc a:hover { text-decoration: underline; }
@@ -351,6 +359,14 @@ th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; colo
   .hero { padding-top: 2rem; }
 }
 
+/* On a phone, a message with a table gives it the avatar's room and smaller print, so its numbers show. */
+@media (max-width: 30rem) {
+  .dc-msg.has-table { grid-template-columns: minmax(0, 1fr); }
+  .dc-msg.has-table > .av { display: none; }
+  .dc-msg.has-table .dc-box { padding: 0.6rem; }
+  .dc pre { padding: 0.4rem; font-size: 0.66rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .dc-input .caret { animation: none; }
@@ -366,8 +382,10 @@ th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; colo
 .dc-msg .only::before { -webkit-mask-image: url("assets/eye.svg"); mask-image: url("assets/eye.svg"); }
 
 /* Boxes in messages: warnings and the settings panel */
+.dc-msg > div { min-width: 0; }
 .dc-box {
-  margin-top: 0.4rem; max-width: 28rem; display: grid; gap: 0.7rem; padding: 0.75rem 1rem;
+  margin-top: 0.4rem; max-width: 28rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem;
+  padding: 0.75rem 1rem;
   background: var(--dc-bg2); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px;
 }
 .dc-box.warn { border-left: 4px solid #f0b232; }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Change your settings - Torn Discord Bot</title>
-  <meta name="description" content="Use /settings to choose how reminders repeat, set quiet hours and pick your company addiction threshold.">
+  <meta name="description" content="Use /settings to choose how reminders repeat, set quiet hours, pick your company addiction threshold and turn on the daily report.">
   <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
 </head>
@@ -18,6 +18,7 @@
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
         <a href="settings.html" aria-current="page">Settings</a>
+        <a href="stats.html">Stats</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -28,9 +29,9 @@
   <main id="main">
     <div class="wrap read">
       <div class="page-head">
-        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 3 of 4</p>
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 3 of 5</p>
         <h1>Change your settings</h1>
-        <p class="lead">Choose how reminders repeat, when the bot holds them, and how much company addiction you want to hear about.</p>
+        <p class="lead">Choose how reminders repeat, when the bot holds them, how much company addiction you want to hear about, and whether you get a daily report.</p>
         <div class="toc">
           <strong>On this page</strong>
           <ol>
@@ -38,6 +39,7 @@
             <li><a href="#snooze">Snooze: how reminders repeat</a></li>
             <li><a href="#quiet-hours">Quiet hours</a></li>
             <li><a href="#threshold">Company addiction threshold</a></li>
+            <li><a href="#daily-report">Daily report</a></li>
           </ol>
         </div>
       </div>
@@ -52,7 +54,7 @@
           <p>Run <code>/settings</code>. A private panel shows what you have now, with a button next to each setting. This is what it looks like before you change anything:</p>
 
           <figure class="shot">
-            <div class="dc" role="img" aria-label="Private settings panel titled 'Your settings'. Snooze: repeats once if you take no action, 15 minutes after the reminder, with a Change snooze button. Quiet hours: off, reminders arrive at any time, with a Set hours button. Company addiction: the alert is sent when your addiction reaches 10, then daily until it drops below, with a Change threshold button.">
+            <div class="dc" role="img" aria-label="Private settings panel titled 'Your settings'. Snooze: repeats once if you take no action, 15 minutes after the reminder, with a Change snooze button. Quiet hours: off, reminders arrive at any time, with a Set hours button. Company addiction: the alert is sent when your addiction reaches 10, then daily until it drops below, with a Change threshold button. Daily report: off, with a Turn on button.">
               <div class="dc-body" aria-hidden="true">
                 <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/settings</span></div>
                 <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
@@ -72,6 +74,11 @@
                     <div class="dc-row">
                       <div><div class="title">Company addiction</div>The alert is sent when your addiction reaches 10, then daily until it drops below. Snooze doesn't apply. Turn it on with <code>/reminders</code>.</div>
                       <span class="dc-btn primary">Change threshold</span>
+                    </div>
+                    <hr class="dc-hr">
+                    <div class="dc-row">
+                      <div><div class="title">Daily report</div>Off. Turn it on for a daily direct message about your networth, training, crimes and fights.</div>
+                      <span class="dc-btn primary">Turn on</span>
                     </div>
                   </div>
                   <div class="only">Only you can see this</div>
@@ -139,7 +146,7 @@
 
         <li id="quiet-hours">
           <h2>Quiet hours</h2>
-          <p>Quiet hours are times when the bot holds your reminders, for example while you sleep. They're off until you set them. Press <strong>Set hours</strong>, tick the days, choose the start and end times and your time zone, then submit.</p>
+          <p>Quiet hours are times when the bot holds your reminders and daily report, for example while you sleep. They're off until you set them. Press <strong>Set hours</strong>, tick the days, choose the start and end times and your time zone, then submit.</p>
 
           <figure class="shot">
             <div class="dc" role="img" aria-label="Discord form titled 'Quiet hours'. 'Days they start on' has Monday to Thursday ticked and Friday to Sunday unticked. From is 23:00, Until is 07:00, and the time zone is US Eastern (New York).">
@@ -214,6 +221,7 @@
           <h3>What gets held</h3>
           <ul>
             <li>A reminder that falls due during quiet hours is sent when they end, if it still applies. Any snooze repeats follow from then.</li>
+            <li>The <a href="stats.html#report">daily report</a> waits until they end too.</li>
             <li>The <a href="keys.html#warning">warning about a rejected key</a> waits too.</li>
             <li>Replies to your commands, and the message confirming new reminders, arrive as usual.</li>
           </ul>
@@ -247,11 +255,17 @@
             <li>Changing the threshold doesn't turn the alert on. Do that with <a href="reminders.html"><code>/reminders</code></a>.</li>
           </ul>
         </li>
+
+        <li id="daily-report">
+          <h2>Daily report</h2>
+          <p>Press <strong>Turn on</strong> to get a direct message each day about what changed on your account, and <strong>Turn off</strong> to stop it and delete your saved stats. To switch between the summary and every stat that changed, use the <a href="stats.html#detail">button under a report</a>.</p>
+          <p><a href="stats.html"><strong>See what the report shows &rarr;</strong></a></p>
+        </li>
       </ol>
 
       <div class="next">
         <a href="reminders.html">&larr; Choose your reminders</a>
-        <a href="keys.html"><strong>Next: keep your key healthy &rarr;</strong></a>
+        <a href="stats.html"><strong>Next: daily report and stats &rarr;</strong></a>
       </div>
     </div>
   </main>
