@@ -13,6 +13,7 @@ namespace TornDiscordBot.Services.Reminders;
 public sealed class ReminderService(
     IReminderRepository reminders,
     IRegisteredUserRepository users,
+    IQuietHoursRepository quietHours,
     ITornClient torn,
     IMessageSenderService messages,
     IKeyWarningService keyWarnings,
@@ -49,10 +50,12 @@ public sealed class ReminderService(
         var dueReminders = await reminders.GetDueAsync(userId, time.GetUtcNow());
         var countdowns = await GetCountdownsAsync(apiKey, dueReminders);
         var snooze = await users.GetSnoozeSettingsAsync(userId);
+        var quiet = await quietHours.GetAsync(userId);
         var now = time.GetUtcNow();
+        var quietEndsAt = quiet.EndsAt(now);
 
         foreach (var reminder in dueReminders)
-            await ProcessReminderAsync(reminder, countdowns[reminder.Type], snooze, now);
+            await ProcessReminderAsync(reminder, countdowns[reminder.Type], snooze, now, quietEndsAt);
 
         foreach (var keyStatus in countdowns.Values.Select(countdown => countdown.TornKeyStatus).Distinct())
             await keyWarnings.ReportKeyStatusAsync(userId, keyStatus);
@@ -82,9 +85,12 @@ public sealed class ReminderService(
         return countdowns;
     }
 
-    /// <summary>Applies a countdown to a reminder, sends its message if one is due, and saves the progress.</summary>
-    private async Task ProcessReminderAsync(
-        Reminder reminder, ReminderCountdown countdown, SnoozeSettings snooze, DateTimeOffset now)
+    /// <summary>
+    /// Applies a countdown to a reminder, sends its message if one is due, and saves the progress. A message due
+    /// during quiet hours is held until they end.
+    /// </summary>
+    private async Task ProcessReminderAsync(Reminder reminder, ReminderCountdown countdown, SnoozeSettings snooze,
+        DateTimeOffset now, DateTimeOffset? quietEndsAt)
     {
         if (countdown.Remaining is not { } remainingTime)
         {
@@ -100,22 +106,30 @@ public sealed class ReminderService(
             }
             else if (reminder.IsMessageDue(remainingTime, now, snooze))
             {
-                var message = ReminderMessageBuilder.Create(reminder.Type);
-
-                if (await messages.TrySendDirectMessageAsync(reminder.DiscordUserId, message.Text, message.Links))
-                {
-                    reminder.MarkSent(now);
-                }
+                if (quietEndsAt is { } endsAt)
+                    reminder.HoldUntil(endsAt);
                 else
-                {
-                    reminder.PostponeBlockedMessage(now);
-                    logger.LogInformation("Discord user {UserId} can't be sent direct messages",
-                        reminder.DiscordUserId);
-                }
+                    await SendReminderAsync(reminder, now);
             }
         }
 
         reminder.CloseIfAllSent(snooze);
         await reminders.UpdateAsync(reminder);
+    }
+
+    /// <summary>Sends a reminder's message and records on the reminder whether it arrived.</summary>
+    private async Task SendReminderAsync(Reminder reminder, DateTimeOffset now)
+    {
+        var message = ReminderMessageBuilder.Create(reminder.Type);
+
+        if (await messages.TrySendDirectMessageAsync(reminder.DiscordUserId, message.Text, message.Links))
+        {
+            reminder.MarkSent(now);
+        }
+        else
+        {
+            reminder.PostponeBlockedMessage(now);
+            logger.LogInformation("Discord user {UserId} can't be sent direct messages", reminder.DiscordUserId);
+        }
     }
 }

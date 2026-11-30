@@ -5,6 +5,7 @@ using TornDiscordBot.Data;
 using TornDiscordBot.Interfaces;
 using TornDiscordBot.Models;
 using TornDiscordBot.Models.ApiKey;
+using TornDiscordBot.Models.Reminders;
 using TornDiscordBot.Security;
 using TornDiscordBot.Services.ApiKey;
 
@@ -15,9 +16,12 @@ public sealed class KeyWarningServiceTests : IAsyncLifetime
 {
     private const ulong UserId = 42;
 
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero); // a Thursday
+
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"bot-warning-tests-{Guid.NewGuid():N}.db");
     private readonly CountingSender _sender = new();
     private ServiceProvider _services = null!;
+    private QuietHoursRepository _quietHours = null!;
     private KeyWarningService _keyWarningService = null!;
 
     public async Task InitializeAsync()
@@ -32,7 +36,8 @@ public sealed class KeyWarningServiceTests : IAsyncLifetime
 
         var users = new RegisteredUserRepository(factory, new SecretProtector(RandomNumberGenerator.GetBytes(32)));
         await users.SaveTornApiKeyAsync(UserId, "AbCdEfGh12345678");
-        _keyWarningService = new KeyWarningService(users, _sender);
+        _quietHours = new QuietHoursRepository(factory);
+        _keyWarningService = new KeyWarningService(users, _quietHours, _sender, new FixedClock(Now));
     }
 
     public async Task DisposeAsync()
@@ -52,6 +57,25 @@ public sealed class KeyWarningServiceTests : IAsyncLifetime
         await _keyWarningService.ReportKeyStatusAsync(UserId, status);
 
         Assert.Equal(expectedWarnings, _sender.Sent);
+    }
+
+    [Theory]
+    [InlineData(11, 13, 0)]
+    [InlineData(13, 14, 1)]
+    public async Task InvalidKey_IsNotWarnedAboutDuringQuietHours(int from, int until, int expectedWarnings)
+    {
+        await _quietHours.SaveAsync(UserId, QuietHours.Default.WithDays(
+            [DayOfWeek.Thursday], new TimeOnly(from, 0), new TimeOnly(until, 0)));
+
+        await _keyWarningService.ReportKeyStatusAsync(UserId, TornKeyStatus.Invalid);
+
+        Assert.Equal(expectedWarnings, _sender.Sent);
+    }
+
+    /// <summary>A clock that always shows the same time.</summary>
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     /// <summary>Counts the direct messages sent.</summary>

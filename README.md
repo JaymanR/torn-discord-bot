@@ -23,7 +23,7 @@ members.
 | `/register` | Links your Torn API key. Run it again to replace the key. |
 | `/reminders` | Opens a form to turn reminders on or off. You need to register first. |
 | `/verify-key` | Checks your saved key and, if it works, resumes your reminders. |
-| `/settings` | Shows your settings, where you can change [snooze](#snooze). You need to register first. |
+| `/settings` | Shows your settings, where you can change [snooze](#snooze) and [quiet hours](#quiet-hours). You need to register first. |
 | `/forget` | Deletes your stored API key and your reminder settings. |
 
 The bot's replies to these commands are visible only to you.
@@ -64,6 +64,25 @@ Run `/settings` and press **Change snooze** to choose how reminders repeat. Your
 
 A change also applies to reminders that are still repeating. One that has sent its last message doesn't start again
 if you add repeats.
+
+### Quiet hours
+
+Quiet hours are times when the bot holds your reminders. They're off until you set them. Run `/settings`:
+
+- **Set hours** gives the days you tick the same start and end time, and sets your time zone. Each day can have
+  different hours, so run it again for the other days.
+- **Clear hours** removes the hours of the days you tick.
+
+Each quiet period belongs to the day it starts. Friday 23:00 to 07:00 runs into Saturday morning, and Saturday 01:00
+to 09:00 starts early on Saturday. An end time that isn't later than the start is on the next day, so the same two
+times mean 24 hours.
+
+Times are on the hour. You can pick Torn time, which is the default, or one of the listed time zones, which follow
+daylight saving.
+
+A reminder that falls due during quiet hours is sent when they end, if it still applies, and any snooze repeats
+follow from then. The warning about a rejected key waits too. Replies to your commands, and the message confirming
+new reminders, arrive as usual.
 
 ### Timing
 

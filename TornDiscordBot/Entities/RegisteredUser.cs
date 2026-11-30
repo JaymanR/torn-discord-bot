@@ -17,4 +17,7 @@ public class RegisteredUser
 
     /// <summary>The minutes between one reminder message and the next.</summary>
     public int SnoozeIntervalMinutes { get; set; } = (int)SnoozeSettings.Default.Interval.TotalMinutes;
+
+    /// <summary>The IANA name of the time zone that the user's quiet hours are in.</summary>
+    public string TimeZoneId { get; set; } = QuietHours.TornTimeZoneId;
 }

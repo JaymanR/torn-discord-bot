@@ -10,13 +10,35 @@ public static class SettingsPanelBuilder
     /// <summary>The ID Discord sends back when the user presses the button that changes snooze.</summary>
     public const string ChangeSnoozeButtonId = "change-snooze";
 
+    /// <summary>The ID Discord sends back when the user presses the button that sets quiet hours.</summary>
+    public const string SetQuietHoursButtonId = "set-quiet-hours";
+
+    /// <summary>The ID Discord sends back when the user presses the button that clears quiet hours.</summary>
+    public const string ClearQuietHoursButtonId = "clear-quiet-hours";
+
     /// <summary>Creates a reply holding the panel, which only the user can see.</summary>
     /// <param name="snooze">How the user's reminders repeat.</param>
-    public static InteractionMessageProperties CreateReply(SnoozeSettings snooze) => new()
+    /// <param name="quietHours">When the user's reminders are held.</param>
+    /// <param name="now">The current time.</param>
+    public static InteractionMessageProperties CreateReply(
+        SnoozeSettings snooze, QuietHours quietHours, DateTimeOffset now) => new()
     {
-        Components = CreateComponents(snooze),
+        Components = CreateComponents(snooze, quietHours, now),
         Flags = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2
     };
+
+    /// <summary>Creates the response that redraws the panel that a button or form was used from.</summary>
+    /// <param name="snooze">How the user's reminders repeat.</param>
+    /// <param name="quietHours">When the user's reminders are held.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="notice">A line to show under the settings, such as what has just changed.</param>
+    public static InteractionCallbackProperties<MessageOptions> CreateUpdate(
+        SnoozeSettings snooze, QuietHours quietHours, DateTimeOffset now, string notice) =>
+        InteractionCallback.ModifyMessage(panel =>
+        {
+            panel.Components = CreateComponents(snooze, quietHours, now, notice);
+            panel.Flags = MessageFlags.IsComponentsV2;
+        });
 
     /// <summary>Creates a private reply telling a user who isn't registered to register first.</summary>
     public static InteractionMessageProperties CreateNotRegisteredReply() => new()
@@ -27,9 +49,11 @@ public static class SettingsPanelBuilder
 
     /// <summary>Creates the contents of the panel.</summary>
     /// <param name="snooze">How the user's reminders repeat.</param>
+    /// <param name="quietHours">When the user's reminders are held.</param>
+    /// <param name="now">The current time.</param>
     /// <param name="notice">A line to show under the settings, such as what has just changed.</param>
     public static IReadOnlyList<IMessageComponentProperties> CreateComponents(
-        SnoozeSettings snooze, string? notice = null)
+        SnoozeSettings snooze, QuietHours quietHours, DateTimeOffset now, string? notice = null)
     {
         var changeSnooze = new ButtonProperties(ChangeSnoozeButtonId, "Change snooze", ButtonStyle.Primary);
 
@@ -39,7 +63,9 @@ public static class SettingsPanelBuilder
             new ComponentSectionProperties(changeSnooze,
             [
                 new TextDisplayProperties($"**Snooze**\n{DescribeSnooze(snooze)}")
-            ])
+            ]),
+            new ComponentSeparatorProperties(),
+            .. CreateQuietHoursSection(quietHours, now)
         ];
 
         if (notice is not null)
@@ -55,6 +81,122 @@ public static class SettingsPanelBuilder
         DescribeSnooze(before) == DescribeSnooze(after)
             ? "No changes."
             : $"Saved. Before: {DescribeSnooze(before)}";
+
+    /// <summary>
+    /// Says whether a change to quiet hours made a difference and, if it did, which days and what else changed.
+    /// </summary>
+    /// <param name="before">The quiet hours before the change.</param>
+    /// <param name="after">The quiet hours now.</param>
+    public static string DescribeQuietHoursChange(QuietHours before, QuietHours after)
+    {
+        var week = QuietHoursFormBuilder.Week;
+        var set = week
+            .Where(day => after.On(day) is not null && TimesOn(after, day) != TimesOn(before, day))
+            .ToList();
+        var cleared = week.Where(day => before.On(day) is not null && after.On(day) is null).ToList();
+
+        List<string> changes = [];
+
+        if (set.Count > 0) changes.Add($"Set {DescribeDays(set)}.");
+        if (cleared.Count > 0) changes.Add($"Cleared {DescribeDays(cleared)}.");
+        if (before.TimeZoneId != after.TimeZoneId)
+            changes.Add($"Time zone was {QuietHoursFormBuilder.DescribeTimeZone(before.TimeZoneId)}.");
+
+        return changes.Count == 0 ? "No changes." : $"Saved. {string.Join(" ", changes)}";
+    }
+
+    /// <summary>Gets when a day's quiet period starts and ends, or <see langword="null"/> if it has none.</summary>
+    private static (TimeOnly From, TimeOnly Until)? TimesOn(QuietHours quietHours, DayOfWeek day) =>
+        quietHours.On(day) is { } period ? (period.From, period.Until) : null;
+
+    /// <summary>
+    /// Creates the part of the panel about quiet hours. With none set, it's only a line saying so and the button that
+    /// sets them.
+    /// </summary>
+    private static List<IComponentContainerComponentProperties> CreateQuietHoursSection(
+        QuietHours quietHours, DateTimeOffset now)
+    {
+        var hasQuietHours = quietHours.Periods.Count > 0;
+        var summary = hasQuietHours
+            ? $"Times are in {QuietHoursFormBuilder.DescribeTimeZone(quietHours.TimeZoneId)}."
+            : "Off. Reminders arrive at any time.";
+        var setHours = new ButtonProperties(SetQuietHoursButtonId, "Set hours", ButtonStyle.Primary);
+
+        List<IComponentContainerComponentProperties> section =
+        [
+            new ComponentSectionProperties(setHours,
+            [
+                new TextDisplayProperties($"**Quiet hours**\n{summary}")
+            ])
+        ];
+
+        if (hasQuietHours)
+        {
+            section.Add(new TextDisplayProperties(ListWeek(quietHours)));
+            section.Add(new TextDisplayProperties($"-# {DescribeNextQuietTime(quietHours, now)}"));
+            section.Add(new ActionRowProperties(
+            [
+                new ButtonProperties(ClearQuietHoursButtonId, "Clear hours", ButtonStyle.Secondary)
+            ]));
+        }
+
+        return section;
+    }
+
+    /// <summary>Lists the week's quiet hours, with neighboring days that match on one line.</summary>
+    private static string ListWeek(QuietHours quietHours)
+    {
+        var lines = GroupNeighbouringDays(day => quietHours.On(day) is { } period
+                ? QuietHoursFormBuilder.DescribeTimes(period.From, period.Until)
+                : "None")
+            .Select(group => $"**{NameDays(group.Days)}**  {group.Value}");
+
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// Says when the quiet time under way ends, or when the next one starts. Discord shows the moment on the reader's
+    /// own clock.
+    /// </summary>
+    private static string DescribeNextQuietTime(QuietHours quietHours, DateTimeOffset now) =>
+        quietHours.EndsAt(now) is { } end
+            ? $"Quiet now, until {ToDiscordTime(end)}."
+            : $"Next quiet hours start {ToDiscordTime(quietHours.NextStartAfter(now)!.Value)}.";
+
+    /// <summary>Writes a moment as Discord's timestamp, which shows its date and time.</summary>
+    private static string ToDiscordTime(DateTimeOffset time) => $"<t:{time.ToUnixTimeSeconds()}:f>";
+
+    /// <summary>Names some days of the week, such as "Mon to Thu, Sat".</summary>
+    private static string DescribeDays(IReadOnlyCollection<DayOfWeek> days) =>
+        string.Join(", ", GroupNeighbouringDays(days.Contains)
+            .Where(group => group.Value)
+            .Select(group => NameDays(group.Days)));
+
+    /// <summary>Splits the week, from Monday, into runs of neighboring days that have the same value.</summary>
+    private static List<(List<DayOfWeek> Days, T Value)> GroupNeighbouringDays<T>(Func<DayOfWeek, T> getValue)
+    {
+        List<(List<DayOfWeek> Days, T Value)> groups = [];
+
+        foreach (var day in QuietHoursFormBuilder.Week)
+        {
+            var value = getValue(day);
+
+            if (groups.Count > 0 && Equals(groups[^1].Value, value))
+                groups[^1].Days.Add(day);
+            else
+                groups.Add(([day], value));
+        }
+
+        return groups;
+    }
+
+    /// <summary>Names a run of neighboring days: "Fri", "Sat, Sun" or "Mon to Thu".</summary>
+    private static string NameDays(List<DayOfWeek> days)
+    {
+        var names = days.Select(day => day.ToString()[..3]).ToList();
+
+        return names.Count > 2 ? $"{names[0]} to {names[^1]}" : string.Join(", ", names);
+    }
 
     /// <summary>Puts how reminders repeat into words. The time between repeats is left out if there are none.</summary>
     private static string DescribeSnooze(SnoozeSettings snooze)
