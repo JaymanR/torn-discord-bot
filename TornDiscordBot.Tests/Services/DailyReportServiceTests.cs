@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -45,7 +46,7 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _services = new ServiceCollection()
-            .AddDbContextFactory<BotDbContext>(o => o.UseSqlite($"Data Source={_databasePath};Pooling=False"))
+            .AddDbContextFactory<BotDbContext>(o => o.UseSqlite($"Data Source={_databasePath}"))
             .BuildServiceProvider();
         var factory = _services.GetRequiredService<IDbContextFactory<BotDbContext>>();
 
@@ -65,6 +66,10 @@ public sealed class DailyReportServiceTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await _services.DisposeAsync();
+
+        using (var connection = new SqliteConnection($"Data Source={_databasePath}"))
+            SqliteConnection.ClearPool(connection);
+
         File.Delete(_databasePath);
     }
 
