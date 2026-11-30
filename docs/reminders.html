@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Choose your reminders - Torn Discord Bot</title>
-  <meta name="description" content="Turn on drug, booster, energy and nerve reminders with /reminders, try the form, and see exactly what each message looks like.">
+  <meta name="description" content="Turn on drug, booster, energy, nerve and company addiction reminders with /reminders, try the form, and see exactly what each message looks like.">
   <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
 </head>
@@ -17,6 +17,7 @@
       <nav aria-label="Main">
         <a href="setup.html">Set up</a>
         <a href="reminders.html" aria-current="page">Reminders</a>
+        <a href="settings.html">Settings</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -27,15 +28,15 @@
   <main id="main">
     <div class="wrap read">
       <div class="page-head">
-        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 2 of 3</p>
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 2 of 4</p>
         <h1>Choose your reminders</h1>
-        <p class="lead">Pick which timers the bot watches, and see what you'll receive.</p>
+        <p class="lead">Pick what the bot watches, and see what you'll receive.</p>
         <div class="toc">
           <strong>On this page</strong>
           <ol>
-            <li><a href="#form">Open the form with <code>/reminders</code></a></li>
+            <li><a class="with-cmd" href="#form"><span>Open the form with</span> <code>/reminders</code></a></li>
             <li><a href="#messages">What each reminder looks like</a></li>
-            <li><a href="#followups">Follow-up messages</a></li>
+            <li><a href="#followups">Repeat messages</a></li>
             <li><a href="#change">Change or turn off a reminder</a></li>
           </ol>
         </div>
@@ -77,10 +78,38 @@
 
           <p>After you submit, the bot replies privately with what changed: <strong>Turned on</strong>, <strong>Turned off</strong> and <strong>Still on</strong>. For any reminder you just turned on, it also sends you a direct message naming it. That message doubles as a check that the bot can reach you.</p>
 
-          <div class="callout warn">
-            <p>If the bot can't send that message, the private reply adds a warning to allow direct messages from server members in the server's privacy settings. See <a href="setup.html#dms">Allow direct messages</a>.</p>
-            <p>If your key can't read your energy and nerve bars, you'll also be told: <em>"Your API key can't read your energy or nerve bars. Create a Limited Access key, then run <code>/register</code> again."</em></p>
-            <p>If you turn on company addiction and your key can't read it, you'll be told that too, with a link to create a key that can.</p>
+
+          <h3 id="warnings">Warnings in the reply</h3>
+          <p>If something would stop a reminder arriving, the reply shows a warning in a yellow box under the list:</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Private reply: 'Turned on: Company addiction. Still on: Energy full.' Under it is a yellow warning box titled 'Your reminders won't arrive', saying Torn rejected your API key, with a Create a new key button.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/reminders</span></div>
+                <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 9:44 AM</span></div>
+                  <div class="text">Turned on: Company addiction
+Still on: Energy full</div>
+                  <div class="dc-box warn">
+                    <div><div class="title">⚠️ Your reminders won't arrive</div>Torn rejected your API key. If you paused it, unpause it and run <code>/verify-key</code>. If you deleted it, create a new one and run <code>/register</code>.</div>
+                    <div class="dc-btns"><span class="dc-btn link">Create a new key</span></div>
+                  </div>
+                  <div class="only">Only you can see this</div>
+                </div></div>
+              </div>
+            </div>
+          </figure>
+
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Warning</th><th>When you see it, and what to do</th></tr></thead>
+              <tbody>
+                <tr><td>I couldn't send you a direct message</td><td>The message confirming a new reminder couldn't be delivered. <a href="setup.html#dms">Allow direct messages</a> from server members in the server's privacy settings.</td></tr>
+                <tr><td>Your reminders won't arrive</td><td>Torn rejects your key. It shows every time you submit the form with a reminder ticked. Unpause the key and run <code>/verify-key</code>, or create a new one and run <code>/register</code>.</td></tr>
+                <tr><td>Your API key can't read your energy or nerve bars</td><td>An energy or nerve reminder is ticked. Create a Limited Access key, then run <code>/register</code> again.</td></tr>
+                <tr><td>Your API key can't read your company addiction</td><td>The company addiction alert is ticked. <a href="setup.html#create-key">Create a key for the bot</a>, or use a Limited Access key, then run <code>/register</code> again.</td></tr>
+              </tbody>
+            </table>
           </div>
         </li>
 
@@ -164,22 +193,28 @@
 
           <h3 id="addiction">The company addiction alert</h3>
           <ul>
-            <li>It's sent when the company effectiveness you lose to addiction reaches your threshold. That's 10 unless you press <strong>Change threshold</strong> in <code>/settings</code>, where you can pick from 1 to 100.</li>
-            <li>If you're already there when you turn the alert on or change the threshold, you're told at the next check.</li>
-            <li>The bot checks every hour, and sends nothing while you aren't in a company.</li>
+            <li>It's sent when the company effectiveness you lose to addiction reaches your threshold. That's 10 unless you <a class="with-cmd" href="settings.html#threshold"><span>change it in</span> <code>/settings</code></a>, where you can pick any whole number from 1 to 100.</li>
+            <li>Torn records addiction once a day, between 18:00 and 18:15 TCT. The bot checks at <strong>18:20 TCT</strong>, and messages you each day that you're at your threshold or above.</li>
+            <li>Turning the alert on, or changing the threshold, also checks straight away, so you're told at once if you're already there. The 18:20 message still follows.</li>
+            <li>Once your addiction drops below the threshold, the messages stop until a daily check finds it there again. <a href="settings.html#snooze">Snooze</a> doesn't apply to this alert.</li>
+            <li>Nothing is sent while you aren't in a company.</li>
             <li>Your key needs your company's employee list with sensitive data, or Limited Access. Only your own entry is used.</li>
           </ul>
         </li>
 
         <li id="followups">
-          <h2>Follow-up messages</h2>
-          <p>If you don't act on a reminder, the bot nudges you up to two more times, then stops:</p>
+          <h2>Repeat messages</h2>
+          <p>If you don't act on a cooldown or bar reminder, the bot sends it again. Unless you change <a href="settings.html#snooze">snooze</a>, that's once, 15 minutes later:</p>
           <ol class="timeline">
             <li><span class="when">1. Ready</span><span>The cooldown ends, or the bar is full.</span></li>
-            <li><span class="when">2. +15 minutes</span><span>Another message, 15 minutes after the first.</span></li>
-            <li><span class="when">3. +8 hours</span><span>A last one, 8 hours after the second.</span></li>
+            <li><span class="when">2. +15 minutes</span><span>The message is repeated, and that's the last one.</span></li>
           </ol>
-          <p>Starting a new cooldown of the same kind, or spending from the same bar, stops the follow-ups and begins the cycle again.</p>
+          <p>You can have it repeat up to 5 times or not at all, from 5 minutes to 2 hours apart. Starting a new cooldown of the same kind, or spending from the same bar, stops the repeats and begins the cycle again.</p>
+          <p>The <a href="#addiction">company addiction alert</a> doesn't use snooze. It's sent once a day while you're at your threshold or above.</p>
+
+          <div class="callout">
+            <p><strong>Quiet hours:</strong> a reminder that falls due during your <a href="settings.html#quiet-hours">quiet hours</a> is sent when they end, if it still applies.</p>
+          </div>
 
           <div class="callout">
             <p><strong>Stacking energy?</strong> Energy above 150 counts as stacking, so energy messages pause while you're above it. Once your energy is 150 or less again, they start over from the first message as soon as your energy is full.</p>
@@ -195,7 +230,7 @@
 
       <div class="next">
         <a href="setup.html">&larr; Set up the bot</a>
-        <a href="keys.html"><strong>Next: keep your key healthy &rarr;</strong></a>
+        <a href="settings.html"><strong>Next: change your settings &rarr;</strong></a>
       </div>
     </div>
   </main>

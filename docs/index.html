@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Torn Discord Bot - Cooldown, energy and nerve reminders</title>
-  <meta name="description" content="A Discord bot for Torn that sends you a direct message when your drug or booster cooldown ends, or your energy or nerve bar is full.">
+  <title>Torn Discord Bot - Cooldown, energy, nerve and addiction reminders</title>
+  <meta name="description" content="A Discord bot for Torn that sends you a direct message when your drug or booster cooldown ends, your energy or nerve bar is full, or your company addiction reaches a limit you set.">
   <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <meta property="og:title" content="Torn Discord Bot">
-  <meta property="og:description" content="Direct-message reminders for your Torn cooldowns, energy and nerve.">
+  <meta property="og:description" content="Direct-message reminders for your Torn cooldowns, energy, nerve and company addiction.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jaymanr.github.io/torn-discord-bot/">
   <meta property="og:image" content="https://jaymanr.github.io/torn-discord-bot/assets/og.png">
@@ -23,6 +23,7 @@
       <nav aria-label="Main">
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
+        <a href="settings.html">Settings</a>
         <a href="keys.html">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -36,7 +37,7 @@
         <div>
           <p class="eyebrow">A Discord bot for Torn</p>
           <h1>Stop checking Torn. Let it message you.</h1>
-          <p class="lead">Get a direct message the moment your drug or booster cooldown ends, or your energy or nerve bar is full, with a button straight to the right Torn page.</p>
+          <p class="lead">Get a direct message when your drug or booster cooldown ends, your energy or nerve bar is full, or your company addiction reaches a limit you set, with a button straight to the right Torn page.</p>
           <div class="cta">
             <a class="btn primary" href="setup.html">Set it up in 3 steps</a>
             <a class="btn" href="reminders.html">See the reminders</a>
@@ -129,17 +130,18 @@
           </div>
           <div class="card">
             <h3>Company addiction</h3>
-            <p>A message when your company addiction reaches the threshold you set.</p>
+            <p>A message when your company addiction reaches the threshold you set, then once a day while it stays there.</p>
             <div class="tags"><span class="tag">Button: Travel Agency</span></div>
           </div>
         </div>
         <p style="margin-top:1.25rem"><a href="reminders.html"><strong>Try the reminder form and see every message &rarr;</strong></a></p>
+        <p>With <code>/settings</code> you can choose how reminders repeat and set quiet hours when they're held. <a href="settings.html"><strong>See the settings &rarr;</strong></a></p>
       </div>
     </section>
 
     <section class="soft" id="commands">
       <div class="wrap">
-        <h2>Four commands</h2>
+        <h2>Five commands</h2>
         <p class="sub">The bot's replies to these commands are visible only to you.</p>
         <div class="card" style="padding:0.5rem 0.75rem">
           <div class="table-scroll">
@@ -149,6 +151,7 @@
                 <tr><td><code>/register</code></td><td>Links your Torn API key. Run it again to replace the key.</td><td><a href="setup.html">Set up</a></td></tr>
                 <tr><td><code>/reminders</code></td><td>Opens a form to turn reminders on or off.</td><td><a href="reminders.html">Reminders</a></td></tr>
                 <tr><td><code>/verify-key</code></td><td>Checks your saved key and, if it works, resumes your reminders.</td><td><a href="keys.html#verify">Your API key</a></td></tr>
+                <tr><td><code>/settings</code></td><td>Shows your settings, where you can change snooze, quiet hours and the addiction threshold.</td><td><a href="settings.html">Settings</a></td></tr>
                 <tr><td><code>/forget</code></td><td>Deletes your stored API key and your reminder settings.</td><td><a href="keys.html#forget">Your API key</a></td></tr>
               </tbody>
             </table>

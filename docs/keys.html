@@ -17,6 +17,7 @@
       <nav aria-label="Main">
         <a href="setup.html">Set up</a>
         <a href="reminders.html">Reminders</a>
+        <a href="settings.html">Settings</a>
         <a href="keys.html" aria-current="page">Your API key</a>
         <a href="how-it-works.html">How it works</a>
         <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
@@ -27,16 +28,16 @@
   <main id="main">
     <div class="wrap read">
       <div class="page-head">
-        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 3 of 3</p>
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 4 of 4</p>
         <h1>Keep your key healthy</h1>
         <p class="lead">What to do if Torn stops accepting your key, and how to check, replace or delete it.</p>
         <div class="toc">
           <strong>On this page</strong>
           <ol>
             <li><a href="#warning">The "Torn rejected your API key" message</a></li>
-            <li><a href="#verify">Check your key with <code>/verify-key</code></a></li>
+            <li><a class="with-cmd" href="#verify"><span>Check your key with</span> <code>/verify-key</code></a></li>
             <li><a href="#replace">Replace your key</a></li>
-            <li><a href="#forget">Delete everything with <code>/forget</code></a></li>
+            <li><a class="with-cmd" href="#forget"><span>Delete everything with</span> <code>/forget</code></a></li>
           </ol>
         </div>
       </div>
@@ -64,7 +65,8 @@
             <li><strong>You paused the key:</strong> press <strong>API settings</strong>, unpause it, then press <strong>Check my key</strong>.</li>
             <li><strong>You deleted the key:</strong> press <strong>Create a new key</strong>, then run <a href="setup.html#register"><code>/register</code></a> with it.</li>
           </ul>
-          <p>You won't get this message again until your key has worked again or you've registered a new one, so there's no spam while you sort it out.</p>
+          <p>You won't get this message again until your key has worked again or you've registered a new one, so there's no spam while you sort it out. If it falls due during your <a href="settings.html#quiet-hours">quiet hours</a>, it waits until they end.</p>
+          <p>The reply to <code>/reminders</code> also tells you, in a <a href="reminders.html#warnings">warning box</a>, each time you submit the form with a reminder ticked.</p>
         </li>
 
         <li id="verify">
@@ -87,32 +89,36 @@
             </figure>
 
             <figure class="shot">
-              <div class="dc" role="img" aria-label="Private reply: 'Torn still rejects your key. Unpause it, or create a new one and run /register.'">
+              <div class="dc" role="img" aria-label="Private reply: a yellow warning box titled 'Torn still rejects your key', saying 'Unpause it, or create a new one and run /register.' with Unpause it and Create a new key buttons.">
                 <div class="dc-body" aria-hidden="true">
                   <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/verify-key</span></div>
                   <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
                     <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">2:18 PM</span></div>
-                    <div class="text">Torn still rejects your key. <a href="#verify" tabindex="-1">Unpause it</a>, or <a href="#verify" tabindex="-1">create a new one</a> and run <code>/register</code>.</div>
+                    <div class="dc-box warn">
+                      <div><div class="title">⚠️ Torn still rejects your key</div>Unpause it, or create a new one and run <code>/register</code>.</div>
+                      <div class="dc-btns"><span class="dc-btn link">Unpause it</span><span class="dc-btn link">Create a new key</span></div>
+                    </div>
                     <div class="only">Only you can see this</div>
                   </div></div>
                 </div>
               </div>
-              <figcaption>Still paused or deleted. The links take you to the fix.</figcaption>
+              <figcaption>Still paused or deleted. The buttons take you to the fix.</figcaption>
             </figure>
           </div>
 
           <h3>Every possible answer</h3>
+          <p>Problems with your key appear as warnings in yellow boxes. The table gives each warning by its title.</p>
           <div class="table-scroll">
             <table>
               <thead><tr><th>The bot says</th><th>What to do</th></tr></thead>
               <tbody>
                 <tr><td>Your key works. Reminders will now resume.</td><td>Nothing. You're back on.</td></tr>
                 <tr><td>Your key works.</td><td>Nothing. You see this when no warning was outstanding, or you have no reminders on yet.</td></tr>
-                <tr><td>Your key works, followed by "Your API key can't read your energy or nerve bars."</td><td>Only shown if you have energy or nerve reminders on. Create a Limited Access key and run <code>/register</code> again.</td></tr>
-                <tr><td>Your key works, followed by "Your API key can't read your company addiction."</td><td>Only shown if the company addiction alert is on. <a href="setup.html#create-key">Create a key for the bot</a>, or use a Limited Access key, and run <code>/register</code> again.</td></tr>
-                <tr><td>Torn still rejects your key.</td><td>Unpause the key, or create a new one and run <code>/register</code>.</td></tr>
-                <tr><td>Your key doesn't have enough access.</td><td>Create a key for the bot, or use a Limited Access key, then run <code>/register</code>.</td></tr>
-                <tr><td>I couldn't reach Torn to check your key.</td><td>Try again in a moment. This is Torn being unavailable, not a problem with your key.</td></tr>
+                <tr><td>Your key works, with the warning "Your API key can't read your energy or nerve bars"</td><td>Only shown if you have energy or nerve reminders on. Create a Limited Access key and run <code>/register</code> again.</td></tr>
+                <tr><td>Your key works, with the warning "Your API key can't read your company addiction"</td><td>Only shown if the company addiction alert is on. <a href="setup.html#create-key">Create a key for the bot</a>, or use a Limited Access key, and run <code>/register</code> again.</td></tr>
+                <tr><td>Warning: "Torn still rejects your key"</td><td>Unpause the key, or create a new one and run <code>/register</code>.</td></tr>
+                <tr><td>Warning: "Your key doesn't have enough access"</td><td>Create a key for the bot, or use a Limited Access key, then run <code>/register</code>.</td></tr>
+                <tr><td>I couldn't reach Torn to check your key. Please try again in a moment.</td><td>This is Torn being unavailable, not a problem with your key.</td></tr>
                 <tr><td>Link your Torn API key with <code>/register</code> first.</td><td>You don't have a key saved. Run <a href="setup.html"><code>/register</code></a>.</td></tr>
               </tbody>
             </table>
@@ -121,7 +127,7 @@
 
         <li id="replace">
           <h2>Replace your key</h2>
-          <p>To swap in a new key, just run <code>/register</code> again and paste the new one. It replaces the old key, and your reminder choices stay as they were.</p>
+          <p>To swap in a new key, just run <code>/register</code> again and paste the new one. It replaces the old key, and your reminder choices and settings stay as they were.</p>
         </li>
 
         <li id="forget">
@@ -150,7 +156,7 @@
       </ol>
 
       <div class="next">
-        <a href="reminders.html">&larr; Choose your reminders</a>
+        <a href="settings.html">&larr; Change your settings</a>
         <a href="how-it-works.html"><strong>Next: how it works &rarr;</strong></a>
       </div>
     </div>

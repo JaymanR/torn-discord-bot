@@ -55,6 +55,17 @@ code {
   border-radius: 6px;
   padding: 0.08em 0.4em;
 }
+/* A command in a link has its box instead of the underline, as an inline block isn't underlined by its link.
+   Its words are the color of other commands, not the link color. */
+a code { display: inline-block; line-height: 1.3; color: var(--fg); }
+a:hover code { box-shadow: 0 0 0 1px var(--link); border-color: var(--link); }
+/* A link that is only a command has an outline in the link color, to show that it can be pressed. */
+a:not(.with-cmd) code { border-color: var(--link); }
+/* Where words come before the command, only they are underlined, so the line stops short of the box. */
+a.with-cmd { text-decoration: none; }
+a.with-cmd span { text-decoration: underline; }
+a.with-cmd:hover span { text-decoration-thickness: 2px; }
+a.with-cmd code { margin-left: 0.2em; }
 
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 1rem; }
 .read { max-width: var(--read); }
@@ -153,6 +164,7 @@ th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; colo
 }
 .toc strong { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .toc ol { margin: 0.4rem 0 0; padding-left: 1.25rem; }
+.toc li + li { margin-top: 0.35rem; }
 
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 1.5rem 0 0; }
 .steps > li {
@@ -352,6 +364,32 @@ th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; colo
 }
 .dc-btn.link::after { -webkit-mask-image: url("assets/ext.svg"); mask-image: url("assets/ext.svg"); }
 .dc-msg .only::before { -webkit-mask-image: url("assets/eye.svg"); mask-image: url("assets/eye.svg"); }
+
+/* Boxes in messages: warnings and the settings panel */
+.dc-box {
+  margin-top: 0.4rem; max-width: 28rem; display: grid; gap: 0.7rem; padding: 0.75rem 1rem;
+  background: var(--dc-bg2); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px;
+}
+.dc-box.warn { border-left: 4px solid #f0b232; }
+.dc-box .heading { color: var(--dc-white); font-size: 1.15rem; font-weight: 700; }
+.dc-box .title { color: var(--dc-white); font-weight: 700; }
+.dc-box b { color: var(--dc-white); }
+.dc-box .dc-btns { margin-top: 0; }
+.dc-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem 0.75rem; }
+.dc-row > div { flex: 1 1 11rem; }
+.dc-row > .dc-btn { flex: none; }
+.dc-sub { color: var(--dc-muted); font-size: 0.78rem; }
+
+/* Radio buttons and dropdowns inside a modal */
+.dc-radios { display: grid; gap: 0.45rem; }
+.dc-radio { display: flex; align-items: center; gap: 0.7rem; color: var(--dc-white); }
+.dc-radio::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b5bac1; flex: none; }
+.dc-radio.sel::before { border: 5px solid var(--dc-blurple); background: #fff; }
+.dc-modal .field.select { font-family: inherit; letter-spacing: 0; justify-content: space-between; }
+.dc-modal .field.select::after {
+  content: ""; width: 7px; height: 7px; margin: -4px 4px 0 0.5rem; flex: none;
+  border: solid #b5bac1; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
 
 /* Form pieces for the interactive demo */
 .dc fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

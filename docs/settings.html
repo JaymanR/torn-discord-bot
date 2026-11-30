@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Change your settings - Torn Discord Bot</title>
+  <meta name="description" content="Use /settings to choose how reminders repeat, set quiet hours and pick your company addiction threshold.">
+  <link rel="icon" href="assets/bot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/bot.svg" alt="" width="28" height="28">Torn Discord Bot</a>
+      <nav aria-label="Main">
+        <a href="setup.html">Set up</a>
+        <a href="reminders.html">Reminders</a>
+        <a href="settings.html" aria-current="page">Settings</a>
+        <a href="keys.html">Your API key</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap read">
+      <div class="page-head">
+        <p class="crumbs"><a href="index.html">Home</a> / Tutorial 3 of 4</p>
+        <h1>Change your settings</h1>
+        <p class="lead">Choose how reminders repeat, when the bot holds them, and how much company addiction you want to hear about.</p>
+        <div class="toc">
+          <strong>On this page</strong>
+          <ol>
+            <li><a class="with-cmd" href="#panel"><span>Open your settings with</span> <code>/settings</code></a></li>
+            <li><a href="#snooze">Snooze: how reminders repeat</a></li>
+            <li><a href="#quiet-hours">Quiet hours</a></li>
+            <li><a href="#threshold">Company addiction threshold</a></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <p><strong>Before you start:</strong> you need to have <a href="setup.html">registered your key</a>. If you haven't, <code>/settings</code> tells you privately: <em>"Link your Torn API key with <code>/register</code> first, then run <code>/settings</code>."</em></p>
+      </div>
+
+      <ol class="steps">
+        <li id="panel">
+          <h2>Open your settings with <code>/settings</code></h2>
+          <p>Run <code>/settings</code>. A private panel shows what you have now, with a button next to each setting. This is what it looks like before you change anything:</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Private settings panel titled 'Your settings'. Snooze: repeats once if you take no action, 15 minutes after the reminder, with a Change snooze button. Quiet hours: off, reminders arrive at any time, with a Set hours button. Company addiction: the alert is sent when your addiction reaches 10, then daily until it drops below, with a Change threshold button.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-used"><span class="av"></span><b>Player</b> used <span class="cmd">/settings</span></div>
+                <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 1:12 PM</span></div>
+                  <div class="dc-box">
+                    <div class="heading">Your settings</div>
+                    <div class="dc-row">
+                      <div><div class="title">Snooze</div>Repeats once if you take no action, 15 minutes after the reminder.</div>
+                      <span class="dc-btn primary">Change snooze</span>
+                    </div>
+                    <hr class="dc-hr">
+                    <div class="dc-row">
+                      <div><div class="title">Quiet hours</div>Off. Reminders arrive at any time.</div>
+                      <span class="dc-btn primary">Set hours</span>
+                    </div>
+                    <hr class="dc-hr">
+                    <div class="dc-row">
+                      <div><div class="title">Company addiction</div>The alert is sent when your addiction reaches 10, then daily until it drops below. Snooze doesn't apply. Turn it on with <code>/reminders</code>.</div>
+                      <span class="dc-btn primary">Change threshold</span>
+                    </div>
+                  </div>
+                  <div class="only">Only you can see this</div>
+                </div></div>
+              </div>
+            </div>
+          </figure>
+
+          <p>When you submit a change, the panel updates and a short line under the settings says what happened, such as <em>"No changes."</em> or <em>"Saved. The threshold was 10."</em></p>
+        </li>
+
+        <li id="snooze">
+          <h2>Snooze: how reminders repeat</h2>
+          <p>Press <strong>Change snooze</strong> to choose how many times a reminder is sent again if you haven't acted on it, and how far apart.</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Discord form titled 'Snooze'. 'Repeat a reminder' offers Never, Once, 2 times, 3 times and 5 times, with Once selected. 'Time between repeats' offers 5 minutes, 15 minutes, 30 minutes, 1 hour and 2 hours, with 15 minutes selected.">
+              <div class="dc-modal-wrap" aria-hidden="true">
+                <div class="dc-modal">
+                  <div class="m-head">Snooze</div>
+                  <div class="m-body">
+                    <div>
+                      <span class="l">Repeat a reminder</span>
+                      <p class="hint">How many more times to send it if you haven't acted on it.</p>
+                      <div class="dc-radios">
+                        <span class="dc-radio">Never</span>
+                        <span class="dc-radio sel">Once</span>
+                        <span class="dc-radio">2 times</span>
+                        <span class="dc-radio">3 times</span>
+                        <span class="dc-radio">5 times</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span class="l">Time between repeats</span>
+                      <div class="dc-radios">
+                        <span class="dc-radio">5 minutes</span>
+                        <span class="dc-radio sel">15 minutes</span>
+                        <span class="dc-radio">30 minutes</span>
+                        <span class="dc-radio">1 hour</span>
+                        <span class="dc-radio">2 hours</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="m-foot"><span class="cancel">Cancel</span><span class="submit">Submit</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Setting</th><th>Choices</th><th>Default</th></tr></thead>
+              <tbody>
+                <tr><td>Repeat a reminder</td><td>Never, once, 2, 3 or 5 times</td><td>Once</td></tr>
+                <tr><td>Time between repeats</td><td>5, 15 or 30 minutes, 1 or 2 hours</td><td>15 minutes</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>Your choice covers all your reminders except <a href="reminders.html#addiction">company addiction</a>, which is sent once a day.</li>
+            <li>A change also applies to reminders that are still repeating.</li>
+            <li>A reminder that has already sent its last message doesn't start again if you add repeats.</li>
+          </ul>
+        </li>
+
+        <li id="quiet-hours">
+          <h2>Quiet hours</h2>
+          <p>Quiet hours are times when the bot holds your reminders, for example while you sleep. They're off until you set them. Press <strong>Set hours</strong>, tick the days, choose the start and end times and your time zone, then submit.</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Discord form titled 'Quiet hours'. 'Days they start on' has Monday to Thursday ticked and Friday to Sunday unticked. From is 23:00, Until is 07:00, and the time zone is US Eastern (New York).">
+              <div class="dc-modal-wrap" aria-hidden="true">
+                <div class="dc-modal">
+                  <div class="m-head">Quiet hours</div>
+                  <div class="m-body">
+                    <div>
+                      <span class="l">Days they start on</span>
+                      <p class="hint">These hours replace any that the ticked days already have.</p>
+                      <div class="dc-checks">
+                        <label class="dc-check"><input type="checkbox" checked disabled><span class="t">Monday</span></label>
+                        <label class="dc-check"><input type="checkbox" checked disabled><span class="t">Tuesday</span></label>
+                        <label class="dc-check"><input type="checkbox" checked disabled><span class="t">Wednesday</span></label>
+                        <label class="dc-check"><input type="checkbox" checked disabled><span class="t">Thursday</span></label>
+                        <label class="dc-check"><input type="checkbox" disabled><span class="t">Friday</span></label>
+                        <label class="dc-check"><input type="checkbox" disabled><span class="t">Saturday</span></label>
+                        <label class="dc-check"><input type="checkbox" disabled><span class="t">Sunday</span></label>
+                      </div>
+                    </div>
+                    <div>
+                      <span class="l">From</span>
+                      <div class="field select">23:00</div>
+                    </div>
+                    <div>
+                      <span class="l">Until</span>
+                      <p class="hint">If this isn't later than From, it means the next day.</p>
+                      <div class="field select">07:00</div>
+                    </div>
+                    <div>
+                      <span class="l">Your time zone</span>
+                      <div class="field select">US Eastern (New York)</div>
+                    </div>
+                  </div>
+                  <div class="m-foot"><span class="cancel">Cancel</span><span class="submit">Submit</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+
+          <p>The ticked days all get the same hours. Each day can have different ones, so run <strong>Set hours</strong> again for the other days. The panel then lists your week:</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="The quiet hours part of the settings panel. Times are in US Eastern (New York). Monday to Thursday 23:00 to 07:00, Friday none, Saturday and Sunday 01:00 to 09:00. It says when the next quiet hours start and has Set hours and Clear hours buttons.">
+              <div class="dc-body" aria-hidden="true">
+                <div class="dc-msg"><img class="av" src="assets/bot.svg" alt=""><div>
+                  <div class="head"><span class="name">Torn Discord Bot</span><span class="app">APP</span><span class="time">Today at 1:15 PM</span></div>
+                  <div class="dc-box">
+                    <div class="dc-row">
+                      <div><div class="title">Quiet hours</div>Times are in US Eastern (New York).</div>
+                      <span class="dc-btn primary">Set hours</span>
+                    </div>
+                    <div><b>Mon to Thu</b>&nbsp; 23:00 – 07:00<br><b>Fri</b>&nbsp; None<br><b>Sat, Sun</b>&nbsp; 01:00 – 09:00</div>
+                    <div class="dc-sub">Next quiet hours start December 7, 2026 11:00 PM.</div>
+                    <div class="dc-btns"><span class="dc-btn">Clear hours</span></div>
+                  </div>
+                  <div class="only">Only you can see this</div>
+                </div></div>
+              </div>
+            </div>
+            <figcaption>Only the quiet hours part of the panel is shown. <strong>Clear hours</strong> appears once you have some, and removes the hours of the days you tick.</figcaption>
+          </figure>
+
+          <h3>How the times work</h3>
+          <ul>
+            <li>Each quiet period belongs to the day it starts. Friday 23:00 to 07:00 runs into Saturday morning, and Saturday 01:00 to 09:00 starts early on Saturday.</li>
+            <li>An end time that isn't later than the start is on the next day, so the same two times mean 24 hours.</li>
+            <li>Times are on the hour.</li>
+            <li>You can pick Torn time (UTC), which is the default, or one of the listed time zones, which follow their local daylight saving.</li>
+          </ul>
+
+          <h3>What gets held</h3>
+          <ul>
+            <li>A reminder that falls due during quiet hours is sent when they end, if it still applies. Any snooze repeats follow from then.</li>
+            <li>The <a href="keys.html#warning">warning about a rejected key</a> waits too.</li>
+            <li>Replies to your commands, and the message confirming new reminders, arrive as usual.</li>
+          </ul>
+        </li>
+
+        <li id="threshold">
+          <h2>Company addiction threshold</h2>
+          <p>Press <strong>Change threshold</strong> to choose the addiction at which the <a href="reminders.html#addiction">company addiction alert</a> is sent. It's 10 until you change it, and can be any whole number from 1 to 100.</p>
+
+          <figure class="shot">
+            <div class="dc" role="img" aria-label="Discord form titled 'Company addiction' with a Threshold field containing 10. It says: You're told when your addiction reaches this number, from 1 to 100.">
+              <div class="dc-modal-wrap" aria-hidden="true">
+                <div class="dc-modal">
+                  <div class="m-head">Company addiction</div>
+                  <div class="m-body">
+                    <div>
+                      <span class="l">Threshold</span>
+                      <p class="hint">You're told when your addiction reaches this number, from 1 to 100.</p>
+                      <div class="field">10</div>
+                    </div>
+                  </div>
+                  <div class="m-foot"><span class="cancel">Cancel</span><span class="submit">Submit</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+
+          <ul>
+            <li>A new threshold is checked straight away, so if your addiction is already there you're told at once.</li>
+            <li>Anything that isn't a whole number from 1 to 100 isn't saved, and the panel says so.</li>
+            <li>Changing the threshold doesn't turn the alert on. Do that with <a href="reminders.html"><code>/reminders</code></a>.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <div class="next">
+        <a href="reminders.html">&larr; Choose your reminders</a>
+        <a href="keys.html"><strong>Next: keep your key healthy &rarr;</strong></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://github.com/JaymanR/torn-discord-bot">Source on GitHub</a>
+      </div>
+      <p>An unofficial, community-made tool. It isn't affiliated with or endorsed by Torn or Discord. Screens on this site are illustrations of the bot's real messages.</p>
+    </div>
+  </footer>
+</body>
+</html>
