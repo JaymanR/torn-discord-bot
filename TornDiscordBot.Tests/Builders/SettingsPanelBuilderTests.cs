@@ -157,7 +157,8 @@ public sealed class SettingsPanelBuilderTests
 
         var section = GetSection(contents, SettingsPanelBuilder.ChangeAddictionThresholdButtonId);
         Assert.Equal(
-            "**Company addiction**\nThe alert is sent when your addiction reaches 15. Turn it on with `/reminders`.",
+            "**Company addiction**\nThe alert is sent when your addiction reaches 15, then daily until it drops " +
+            "below. Snooze doesn't apply. Turn it on with `/reminders`.",
             GetText(section));
     }
 

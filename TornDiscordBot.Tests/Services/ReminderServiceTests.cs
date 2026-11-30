@@ -781,10 +781,9 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     {
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
         await _users.SaveAddictionThresholdAsync(UserId, 7);
-        await SnoozeAsync(repeats: 0, minutes: 15);
         _torn.Addiction = 8;
 
-        await RunUntilAsync(Hours(24));
+        await RunUntilAsync(Hours(1));
 
         var message = Assert.Single(_sender.Messages);
         Assert.Equal((UserId, "Your company addiction is 8. Your threshold is 7."), message);
@@ -792,40 +791,79 @@ public sealed class ReminderServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AddictionAlert_IsCheckedHourly_AndFollowsSnooze()
+    public async Task AddictionAlert_IsCheckedAndSentOnceADay_At1820()
     {
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
         await RunUntilAsync(Hours(0, 30));
 
         _torn.Addiction = 10;
+        await RunUntilAsync(Hours(72));
+
+        Assert.Equal([Hours(18, 20), Hours(42, 20), Hours(66, 20)], _sender.SentAfter);
+        Assert.Equal(4, _torn.AddictionRequests); // when turned on, then once a day
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task AddictionAlert_DoesNotFollowSnooze(int repeats)
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
+        await SnoozeAsync(repeats, minutes: 5);
+        _torn.Addiction = 10;
+
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(1), Hours(1, 15)], _sender.SentAfter);
-        // At 0:00 and 1:00, for the repeat at 1:15, then hourly from 2:15 to 23:15.
-        Assert.Equal(25, _torn.AddictionRequests);
+        Assert.Equal([Hours(0), Hours(18, 20)], _sender.SentAfter);
     }
 
     [Fact]
-    public async Task AddictionAlert_IsSentAgain_AfterDroppingBelowTheThreshold()
+    public async Task AddictionAlert_StopsBelowTheThreshold_AndStartsAgainAboveIt()
     {
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
-        await SnoozeAsync(repeats: 0, minutes: 15);
         _torn.Addiction = 12;
-        await RunUntilAsync(Hours(3));
-
-        _torn.Addiction = 0;
-        await RunUntilAsync(Hours(6));
-        _torn.Addiction = 10;
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(0), Hours(7)], _sender.SentAfter);
+        _torn.Addiction = 0;
+        await RunUntilAsync(Hours(48));
+        _torn.Addiction = 10;
+        await RunUntilAsync(Hours(72));
+
+        Assert.Equal([Hours(0), Hours(18, 20), Hours(66, 20)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task AddictionAlert_IsNotRepeated_WhenRemindersAreMadeDue()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
+        _torn.Addiction = 12;
+        await RunUntilAsync(Hours(19));
+
+        await _reminders.MakeDueAsync(UserId);
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(0), Hours(18, 20)], _sender.SentAfter);
+    }
+
+    [Fact]
+    public async Task AddictionAlert_IsRetried_WhenTornFailsAtTheDailyCheck()
+    {
+        await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
+        _torn.Addiction = 12;
+        await RunUntilAsync(Hours(18));
+
+        _torn.AddictionFailure = TornKeyStatus.Unavailable;
+        await RunUntilAsync(Hours(18, 22));
+        _torn.AddictionFailure = null;
+        await RunUntilAsync(Hours(24));
+
+        Assert.Equal([Hours(0), Hours(18, 25)], _sender.SentAfter);
     }
 
     [Fact]
     public async Task RestartingTheAddictionAlert_SendsItAgain()
     {
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
-        await SnoozeAsync(repeats: 0, minutes: 15);
         _torn.Addiction = 12;
         await RunUntilAsync(Hours(0, 30));
 
@@ -833,20 +871,19 @@ public sealed class ReminderServiceTests : IAsyncLifetime
         await _reminders.RestartAsync(UserId, ReminderType.CompanyAddiction);
         await RunUntilAsync(Hours(24));
 
-        Assert.Equal([Hours(0), Hours(0, 31)], _sender.SentAfter);
+        Assert.Equal([Hours(0), Hours(0, 31), Hours(18, 20)], _sender.SentAfter);
     }
 
     [Fact]
-    public async Task AddictionAlert_WaitsForQuietHoursToEnd()
+    public async Task AddictionAlert_WaitsForQuietHoursToEnd_ThenReturnsToTheDailyCheck()
     {
         await _reminders.SetEnabledTypesAsync(UserId, [ReminderType.CompanyAddiction]);
-        await SnoozeAsync(repeats: 0, minutes: 15);
-        await QuietOnThursdayAsync(from: 0, until: 8);
+        await QuietOnThursdayAsync(from: 18, until: 20);
         _torn.Addiction = 12;
 
-        await RunUntilAsync(Hours(24));
+        await RunUntilAsync(Hours(48));
 
-        Assert.Equal([Hours(8)], _sender.SentAfter);
+        Assert.Equal([Hours(0), Hours(20), Hours(42, 20)], _sender.SentAfter);
     }
 
     [Fact]

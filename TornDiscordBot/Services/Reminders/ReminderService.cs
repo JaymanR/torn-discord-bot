@@ -89,8 +89,8 @@ public sealed class ReminderService(
     }
 
     /// <summary>
-    /// Gets the countdown for the addiction alert. The wait is over once the threshold is reached. Until then, the
-    /// time left is the time to the next check.
+    /// Gets the countdown for the addiction alert. The wait is over while the threshold is reached. Otherwise, the
+    /// time left is the time to the next daily check.
     /// </summary>
     private async Task<ReminderCountdown> GetAddictionCountdownAsync(ulong userId, string apiKey)
     {
@@ -98,7 +98,8 @@ public sealed class ReminderService(
         if (result.Points is not { } points) return new ReminderCountdown(result.TornKeyStatus, Remaining: null);
 
         var threshold = await users.GetAddictionThresholdAsync(userId);
-        var remaining = points >= threshold ? TimeSpan.Zero : ReminderExtensions.AddictionCheckInterval;
+        var now = time.GetUtcNow();
+        var remaining = points >= threshold ? TimeSpan.Zero : ReminderExtensions.NextAddictionCheck(now) - now;
 
         return new ReminderCountdown(result.TornKeyStatus, remaining,
             Addiction: new CompanyAddiction(points, threshold));

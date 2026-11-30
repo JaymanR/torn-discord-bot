@@ -10,19 +10,31 @@ namespace TornDiscordBot.Extensions;
 public static class ReminderExtensions
 {
     /// <summary>How often Torn is checked when there's nothing to wait for, or the time left couldn't be read.</summary>
-    public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
 
-    /// <summary>How often company addiction is checked, as it changes slowly.</summary>
-    public static readonly TimeSpan AddictionCheckInterval = TimeSpan.FromHours(1);
+    /// <summary>
+    /// The time of day, in Torn time (UTC), at which company addiction is checked. Torn records it once a day, between
+    /// 18:00 and 18:15.
+    /// </summary>
+    private static readonly TimeSpan AddictionCheckTime = new(18, 20, 0);
 
     /// <summary>How long to wait before trying a key that Torn rejected again.</summary>
-    public static readonly TimeSpan RejectedKeyInterval = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan RejectedKeyInterval = TimeSpan.FromMinutes(30);
 
     /// <summary>How long to wait before trying to message a user who couldn't be messaged.</summary>
-    public static readonly TimeSpan BlockedMessageInterval = TimeSpan.FromHours(1);
+    private static readonly TimeSpan BlockedMessageInterval = TimeSpan.FromHours(1);
 
     /// <summary>The count of sent reminder that has nothing more to send.</summary>
     private const int NothingLeftToSend = int.MaxValue;
+
+    /// <summary>Gets the first daily check of company addiction after the given time.</summary>
+    /// <param name="time">The time to look forward from.</param>
+    public static DateTimeOffset NextAddictionCheck(DateTimeOffset time)
+    {
+        var sameDay = new DateTimeOffset(time.UtcDateTime.Date + AddictionCheckTime, TimeSpan.Zero);
+
+        return sameDay > time ? sameDay : sameDay.AddDays(1);
+    }
 
     extension(Reminder)
     {
@@ -77,12 +89,12 @@ public static class ReminderExtensions
 
         /// <summary>
         /// Once every message has been sent, records that there's nothing more to send, so choosing more repeats
-        /// later doesn't add any to a wait that has finished.
+        /// later doesn't add any to a wait that has finished. The addiction alert always has more to send.
         /// </summary>
         /// <param name="snooze">How the user's reminders repeat.</param>
         public void CloseIfAllSent(SnoozeSettings snooze)
         {
-            if (reminder.SentCount >= snooze.MessageCount)
+            if (reminder.Type != ReminderType.CompanyAddiction && reminder.SentCount >= snooze.MessageCount)
                 reminder.SentCount = NothingLeftToSend;
         }
 
@@ -129,25 +141,29 @@ public static class ReminderExtensions
 
         /// <summary>
         /// When the next message is due, ignoring any time left, or <see langword="null"/> if all have been sent.
-        /// The first is due at once, and each repeat follows the message before it.
+        /// The first is due at once, and each repeat follows the message before it. The addiction alert doesn't use
+        /// snooze: it is due again at the first daily check after the last message, however many have been sent.
         /// </summary>
         private DateTimeOffset? DueAt(SnoozeSettings snooze)
         {
-            if (reminder.SentCount >= snooze.MessageCount) return null;
+            var isAddiction = reminder.Type == ReminderType.CompanyAddiction;
+            if (!isAddiction && reminder.SentCount >= snooze.MessageCount) return null;
 
-            return reminder.LastSentAt is { } lastSentAt
-                ? lastSentAt + snooze.Interval
-                : DateTimeOffset.MinValue;
+            if (reminder.LastSentAt is not { } lastSentAt) return DateTimeOffset.MinValue;
+
+            return isAddiction ? NextAddictionCheck(lastSentAt) : lastSentAt + snooze.Interval;
         }
 
         /// <summary>
         /// A routine check, or the next message's due time if that comes sooner. Routine checks continue between
-        /// messages to notice when the user starts a new cooldown or spends energy or nerve.
+        /// messages to notice when the user starts a new cooldown or spends energy or nerve. Company addiction only
+        /// changes daily, so its next check is the daily one.
         /// </summary>
         private DateTimeOffset CalculateNextCheckTime(DateTimeOffset now, SnoozeSettings snooze)
         {
-            var interval = reminder.Type == ReminderType.CompanyAddiction ? AddictionCheckInterval : CheckInterval;
-            var routine = now + interval;
+            if (reminder.Type == ReminderType.CompanyAddiction) return NextAddictionCheck(now);
+
+            var routine = now + CheckInterval;
 
             return reminder.DueAt(snooze) is { } due && due > now && due < routine ? due : routine;
         }

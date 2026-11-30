@@ -37,7 +37,7 @@ The bot's replies to these commands are visible only to you.
 | Booster cooldown | When your booster cooldown ends | Items |
 | Energy full | When your energy bar is full | Gym |
 | Nerve full | When your nerve bar is full | Crimes, Jail |
-| Company addiction | When your company addiction reaches your threshold | Travel Agency |
+| Company addiction | When your company addiction reaches your threshold. Notifies daily while it stays above the threshold | Travel Agency |
 
 You can turn on any combination. Each has its own messages and repeats, with buttons that open the matching
 Torn page.
@@ -61,16 +61,19 @@ The bot reads how much company effectiveness you lose to addiction, and messages
 threshold. The threshold is 10 unless you press **Change threshold** in `/settings`, where you can pick any whole
 number from 1 to 100.
 
-- If you're already at the threshold when you turn the alert on, or when you change the threshold, you're told at
-  the next check.
-- The message repeats as set by [snooze](#snooze). Once your addiction drops below the threshold, the next time it
-  reaches it you're told again.
+- Torn records addiction once a day, between 18:00 and 18:15 TCT. The bot checks at 18:20 TCT, and messages you
+  each day that you're at your threshold or above.
+- Turning the alert on, or changing the threshold, also checks straight away, so you're told at once if you're
+  already there. The 18:20 message still follows.
+- Once your addiction drops below the threshold, the messages stop until a daily check finds it there again.
+  [Snooze](#snooze) doesn't apply to this alert.
 - Nothing is sent while you aren't in a company.
 - The key needs your company's employee list with sensitive data, or Limited Access. Only your own entry is used.
 
 ### Snooze
 
-Run `/settings` and press **Change snooze** to choose how reminders repeat. Your choice covers all your reminders.
+Run `/settings` and press **Change snooze** to choose how reminders repeat. Your choice covers all your reminders
+except [company addiction](#company-addiction).
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -104,7 +107,7 @@ new reminders, arrive as usual.
 The bot checks for due reminders once a minute. While there's time left on a cooldown or until a bar is full, that
 reminder isn't due again until the time is expected to run out. If something refills your energy or nerve early,
 the reminder still waits for the original time. Otherwise a reminder is checked every 5 minutes, so a new cooldown
-or spent energy or nerve can take that long to be noticed. Company addiction is checked every hour.
+or spent energy or nerve can take that long to be noticed. Company addiction is checked once a day, at 18:20 TCT.
 
 If something goes wrong, the bot tries again later:
 

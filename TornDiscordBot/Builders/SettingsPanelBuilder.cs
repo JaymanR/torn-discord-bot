@@ -128,8 +128,8 @@ public static class SettingsPanelBuilder
         return new ComponentSectionProperties(change,
         [
             new TextDisplayProperties(
-                $"**Company addiction**\nThe alert is sent when your addiction reaches {threshold}. " +
-                "Turn it on with `/reminders`.")
+                $"**Company addiction**\nThe alert is sent when your addiction reaches {threshold}, then daily " +
+                "until it drops below. Snooze doesn't apply. Turn it on with `/reminders`.")
         ]);
     }
 
